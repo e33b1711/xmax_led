@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Glühwürmchen auf 16×32</title>
+<meta name="claude:search" content="Partikel-Simulation auf einer simulierten 16×32-LED-Matrix: ein Schwarm Glühwürmchen, die abwechselnd weich aufleuchten und kurze Leuchtschweife ziehen, fliegt wie ein Vogel- oder Fischschwarm (Boids). Die Schwerkraft zieht ihn sanft nach unten, Schütteln lässt ihn auseinanderstieben, flach gelegt schwebt er frei. Man dreht die Matrix per Ziehen oder Regler.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500&family=Rubik:wght@400;500&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#12140f;--panel:#1b1e16;--line:#2e3324;--ink:#f1f0e6;--muted:#a9ab98;--accent:#f2c14e;--leaf:#a8c66c}
+:root[data-theme=light]{color-scheme:dark}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Rubik,system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:1240px;margin:0 auto;padding:22px 16px 30px;display:grid;gap:18px}
+h1{font:500 clamp(28px,4.4vw,44px)/1.05 "Pixelify Sans",system-ui,sans-serif;margin:0}
+header p{margin:10px 0 0;color:var(--muted);max-width:68ch}
+.main{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:22px;align-items:start}
+@media(max-width:860px){.main{grid-template-columns:minmax(0,1fr)}}
+#stage{position:relative;width:100%;height:min(78vh,760px);min-height:420px;touch-action:none;cursor:grab;border-radius:10px;background:#090a07;overflow:hidden;border:1px solid var(--line)}
+#stage.drag{cursor:grabbing}
+#board{position:absolute;left:50%;top:50%;transform-origin:50% 50%}
+.grav{position:absolute;right:14px;bottom:12px;color:var(--muted);font-size:13px;display:flex;gap:6px;align-items:center;pointer-events:none}
+.hint{color:var(--muted);font-size:14px;margin-top:8px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px;display:grid;gap:18px}
+.group{display:grid;gap:8px}
+label{font-size:14px;color:var(--muted);display:flex;justify-content:space-between;gap:8px}
+output{color:var(--ink);font-variant-numeric:tabular-nums}
+input[type=range]{width:100%;accent-color:var(--accent);height:28px}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+button{flex:1 1 auto;min-height:44px;border:1px solid var(--line);background:#262a1e;color:var(--ink);font:500 15px Rubik,sans-serif;padding:8px 12px;border-radius:8px;cursor:pointer}
+button[aria-pressed=true]{border-color:var(--accent);background:#3a3420}
+button:focus-visible,input:focus-visible{outline:2px solid var(--leaf);outline-offset:2px}
+.note{font-size:14px;color:var(--muted);border-top:1px solid var(--line);padding-top:14px;margin:0}
+.foot{color:var(--muted);font-size:14px;max-width:75ch}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Glühwürmchen</h1>
+    <p>Ein Schwarm Glühwürmchen, die abwechselnd weich aufleuchten. Jedes hält Abstand zu seinen Nachbarn, fliegt in ihre Richtung und bleibt beim Schwarm. Die Schwerkraft zieht den Schwarm sanft nach unten, Schütteln lässt ihn auseinanderstieben.</p>
+  </header>
+  <div class="main">
+    <div>
+      <div id="stage" aria-label="LED-Matrix, zum Drehen ziehen">
+        <canvas id="board"></canvas>
+        <div class="grav"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M7 1v10M3 7l4 5 4-5" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>Schwerkraft</div>
+      </div>
+      <div class="hint">Am Bild ziehen dreht die Matrix. Schütteln und zuschauen, wie sich der Schwarm wieder sammelt.</div>
+    </div>
+    <div class="panel">
+      <div class="group">
+        <label for="tilt">Drehung <output id="tilt-out">0°</output></label>
+        <input id="tilt" type="range" min="-180" max="180" step="1" value="0">
+        <div class="row"><button id="spin" aria-pressed="false">Langsam drehen</button><button id="upright">Aufrecht</button><button id="head">Kopfüber</button></div>
+      </div>
+      <div class="group">
+        <label for="flat">Nach hinten kippen <output id="flat-out">0°</output></label>
+        <input id="flat" type="range" min="0" max="90" step="1" value="0">
+        <div class="row"><button id="shake">Schütteln</button></div>
+      </div>
+      <div class="group">
+        <label for="count">Glühwürmchen <output id="count-out">24</output></label>
+        <input id="count" type="range" min="8" max="60" step="2" value="24">
+        <label for="trail">Schweif <output id="trail-out">mittel</output></label>
+        <input id="trail" type="range" min="0" max="2" step="1" value="1">
+        <label for="bright">Helligkeit <output id="bright-out">80 %</output></label>
+        <input id="bright" type="range" min="20" max="100" step="5" value="80">
+      </div>
+      <p class="note">Die Punkte werden zwischen den LEDs verteilt gezeichnet und das Bild verblasst weich. So gleiten sie statt von Pixel zu Pixel zu springen.</p>
+    </div>
+  </div>
+  <p class="foot">Eigene Simulation (Schwarmregeln nach Craig Reynolds). Die Logik ist so geschrieben, dass sie sich direkt auf den ESP32 übertragen lässt.</p>
+</div>
+
+<script>
+{
+"use strict";
+const MW = 16, MH = 32;
+const WARM = [[255, 180, 40], [255, 150, 25], [255, 205, 60], [240, 190, 50]];
+const BG = [1, 2, 4];
+
+let tilt = 0, flat = 0, spin = false, bright = 0.8, t = 0, count = 24, trail = 1, scare = 0;
+const flies = [];
+const rnd = (a, b) => a + Math.random() * (b - a);
+// gesucht wird ein Ziel, das langsam wandert; die Schwerkraft zieht es nach unten
+const goal = { x: 8, y: 16, ph: rnd(0, 6) };
+
+function addFly() {
+  const a = rnd(0, 6.283);
+  flies.push({ x: rnd(3, 13), y: rnd(6, 26), vx: Math.cos(a) * 3, vy: Math.sin(a) * 3,
+    col: WARM[Math.floor(rnd(0, WARM.length))], f: rnd(0.4, 1.1), p: rnd(0, 1), flash: 0 });
+}
+function setCount(n) { count = n; while (flies.length < n) addFly(); flies.length = n; }
+
+function gravity() {
+  const th = tilt * Math.PI / 180, s = Math.cos(flat * Math.PI / 180);
+  return { gx: Math.sin(th) * s, gy: Math.cos(th) * s };
+}
+
+// ---------- Schwarm ----------
+const R_SEE = 5.0, R_SEP = 2.6, V_MAX = 6.0, V_MIN = 1.8;
+function step(dt, g) {
+  t += dt;
+  scare = Math.max(0, scare - dt);
+  const mag = Math.hypot(g.gx, g.gy);
+  // Ziel wandert auf einer ruhigen Bahn; mit Schwerkraft liegt die Bahn eher "unten"
+  goal.ph += dt * 0.23;
+  const cx = MW / 2 + Math.sin(goal.ph * 1.7) * 4.5, cy = MH / 2 + Math.sin(goal.ph) * 11;
+  goal.x = cx + g.gx * 3; goal.y = cy + g.gy * 5;
+  goal.x = Math.min(MW - 4, Math.max(4, goal.x)); goal.y = Math.min(MH - 5, Math.max(5, goal.y));
+
+  for (const a of flies) {
+    let sx = 0, sy = 0, ax = 0, ay = 0, cxs = 0, cys = 0, n = 0;
+    for (const b of flies) {
+      if (a === b) continue;
+      const dx = b.x - a.x, dy = b.y - a.y, d2 = dx * dx + dy * dy;
+      if (d2 > R_SEE * R_SEE) continue;
+      n++; ax += b.vx; ay += b.vy; cxs += b.x; cys += b.y;
+      if (d2 < R_SEP * R_SEP && d2 > 1e-4) { const d = Math.sqrt(d2); sx -= dx / d * (R_SEP - d); sy -= dy / d * (R_SEP - d); }
+    }
+    let fx = 0, fy = 0;
+    const calm = scare > 0 ? 0.15 : 1;
+    if (n) {
+      fx += (ax / n - a.vx) * 0.6 * calm + (cxs / n - a.x) * 0.22 * calm;
+      fy += (ay / n - a.vy) * 0.6 * calm + (cys / n - a.y) * 0.22 * calm;
+    }
+    fx += sx * (scare > 0 ? 9 : 6); fy += sy * (scare > 0 ? 9 : 6);
+    // zum wandernden Ziel
+    fx += (goal.x - a.x) * 0.16 * calm; fy += (goal.y - a.y) * 0.16 * calm;
+    // sanfte Schwerkraft
+    fx += g.gx * 0.8; fy += g.gy * 0.8;
+    // Wände: rechtzeitig abdrehen
+    const m = 2.2;
+    if (a.x < m) fx += (m - a.x) * 8; if (a.x > MW - m) fx -= (a.x - (MW - m)) * 8;
+    if (a.y < m) fy += (m - a.y) * 8; if (a.y > MH - m) fy -= (a.y - (MH - m)) * 8;
+    // ein wenig Unruhe, damit es lebendig bleibt
+    fx += Math.sin(t * 1.3 + a.p * 5) * 0.8; fy += Math.cos(t * 1.1 + a.p * 3) * 0.8;
+    a.vx += fx * dt; a.vy += fy * dt;
+    const sp = Math.hypot(a.vx, a.vy), vmax = scare > 0 ? 12 : V_MAX;
+    if (sp > vmax) { a.vx *= vmax / sp; a.vy *= vmax / sp; }
+    if (sp < V_MIN && sp > 1e-3) { a.vx *= V_MIN / sp; a.vy *= V_MIN / sp; }
+  }
+  for (const a of flies) {
+    a.x += a.vx * dt; a.y += a.vy * dt;
+    a.x = Math.min(MW - 0.01, Math.max(0, a.x)); a.y = Math.min(MH - 0.01, Math.max(0, a.y));
+    a.flash = Math.max(0, a.flash - dt * 2);
+    if (Math.random() < dt * 0.08) a.flash = 1;   // ab und zu ein kurzes Aufleuchten
+  }
+}
+function shake() {
+  scare = 1.6;
+  for (const a of flies) { const ang = rnd(0, 6.283), v = rnd(6, 12); a.vx = Math.cos(ang) * v; a.vy = Math.sin(ang) * v; a.flash = 1; }
+}
+
+// ---------- Leuchten: weich verblassen, zwischen den LEDs verteilen ----------
+const acc = new Float32Array(MW * MH * 3);
+const led = new Float32Array(MW * MH * 3);
+const TRAIL = [16, 9, 4.5];
+function splat(x, y, c, k) {
+  // quadrierte Gewichte: das meiste Licht auf dem nächsten Pixel, damit es ein Punkt bleibt
+  const fx = x - 0.5, fy = y - 0.5, x0 = Math.floor(fx), y0 = Math.floor(fy), tx = fx - x0, ty = fy - y0;
+  const w = [[x0, y0, ((1 - tx) * (1 - ty)) ** 2], [x0 + 1, y0, (tx * (1 - ty)) ** 2], [x0, y0 + 1, ((1 - tx) * ty) ** 2], [x0 + 1, y0 + 1, (tx * ty) ** 2]];
+  const sum = w[0][2] + w[1][2] + w[2][2] + w[3][2];
+  for (const [X, Y, w0] of w) {
+    const wt = w0 / sum;
+    if (X < 0 || Y < 0 || X >= MW || Y >= MH) continue;
+    const i = (Y * MW + X) * 3;
+    for (let j = 0; j < 3; j++) acc[i + j] += c[j] * k * wt;
+  }
+}
+function render(dt) {
+  const fade = Math.exp(-TRAIL[trail] * dt);
+  for (let i = 0; i < acc.length; i++) acc[i] *= fade;
+  for (const a of flies) {
+    // wie echte Glühwürmchen: kurz weich aufleuchten, dazwischen fast dunkel
+    const ph = (t * a.f * 0.45 + a.p) % 1;
+    const pulse = ph < 0.4 ? 0.03 + 0.97 * Math.sin(ph * Math.PI / 0.4) ** 2 : 0.03;
+    const k = (pulse + a.flash * 0.8) * dt * TRAIL[trail] * 1.6;
+    splat(a.x, a.y, a.col, k);
+  }
+  // weich begrenzen, damit dichte Stellen nicht ausbrennen
+  for (let i = 0; i < acc.length; i++) led[i] = BG[i % 3] + 255 * (1 - Math.exp(-acc[i] / 110));
+}
+
+// ---------- Ausgabe ----------
+const stage = document.getElementById("stage"), cv = document.getElementById("board"), ctx = cv.getContext("2d");
+let pitch = 16, pad = 10, dpr = 1;
+function layout() {
+  const w = stage.clientWidth, h = stage.clientHeight;
+  pitch = Math.max(6, Math.floor(Math.min(w, h) / Math.hypot(MW + 1.5, MH + 1.5)));
+  pad = Math.round(pitch * 0.6);
+  const bw = MW * pitch + 2 * pad, bh = MH * pitch + 2 * pad;
+  dpr = Math.min(2, window.devicePixelRatio || 1);
+  cv.width = bw * dpr; cv.height = bh * dpr; cv.style.width = bw + "px"; cv.style.height = bh + "px";
+  cv.style.marginLeft = -bw / 2 + "px"; cv.style.marginTop = -bh / 2 + "px";
+}
+const lum = (v) => Math.round(255 * Math.pow(Math.min(1, v / 255 * bright), 1 / 1.8));
+function draw() {
+  const bw = MW * pitch + 2 * pad, bh = MH * pitch + 2 * pad;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.fillStyle = "#050604"; ctx.fillRect(0, 0, bw, bh);
+  const rr = pitch * 0.42, rg = pitch * 0.75;
+  for (let y = 0; y < MH; y++) for (let x = 0; x < MW; x++) {
+    const i = (y * MW + x) * 3, cx = pad + (x + 0.5) * pitch, cy = pad + (y + 0.5) * pitch;
+    ctx.fillStyle = "#0b0c09"; ctx.fillRect(cx - pitch * 0.44, cy - pitch * 0.44, pitch * 0.88, pitch * 0.88);
+    if (led[i] + led[i + 1] + led[i + 2] < 3) continue;
+    const R = lum(led[i]), G = lum(led[i + 1]), B = lum(led[i + 2]);
+    ctx.fillStyle = `rgba(${R},${G},${B},0.22)`; ctx.beginPath(); ctx.arc(cx, cy, rg, 0, 6.2832); ctx.fill();
+    ctx.fillStyle = `rgb(${R},${G},${B})`; ctx.fillRect(cx - rr, cy - rr, rr * 2, rr * 2);
+  }
+}
+
+// ---------- Bedienung ----------
+const $ = (id) => document.getElementById(id);
+function setTilt(v, fromSlider) {
+  v = ((v + 180) % 360 + 360) % 360 - 180; tilt = v;
+  cv.style.transform = `rotate(${v}deg)`;
+  if (!fromSlider) $("tilt").value = Math.round(v);
+  $("tilt-out").textContent = Math.round(v) + "°";
+}
+let turnTo = null;
+function setSpin(on) { spin = on; $("spin").setAttribute("aria-pressed", on); }
+$("tilt").oninput = (e) => { turnTo = null; setSpin(false); setTilt(+e.target.value, true); };
+$("flat").oninput = (e) => { flat = +e.target.value; $("flat-out").textContent = flat + "°"; };
+$("count").oninput = (e) => { setCount(+e.target.value); $("count-out").textContent = e.target.value; };
+$("trail").oninput = (e) => { trail = +e.target.value; $("trail-out").textContent = ["kurz", "mittel", "lang"][trail]; };
+$("bright").oninput = (e) => { bright = +e.target.value / 100; $("bright-out").textContent = e.target.value + " %"; };
+$("spin").onclick = () => { turnTo = null; setSpin(!spin); };
+$("upright").onclick = () => { setSpin(false); turnTo = 0; };
+$("head").onclick = () => { setSpin(false); turnTo = 180; };
+$("shake").onclick = shake;
+let drag = null;
+stage.addEventListener("pointerdown", (e) => {
+  const r = stage.getBoundingClientRect();
+  drag = { cx: r.left + r.width / 2, cy: r.top + r.height / 2, t0: tilt };
+  drag.a0 = Math.atan2(e.clientY - drag.cy, e.clientX - drag.cx);
+  turnTo = null; setSpin(false); stage.setPointerCapture(e.pointerId); stage.classList.add("drag");
+});
+stage.addEventListener("pointermove", (e) => {
+  if (!drag) return;
+  setTilt(drag.t0 + (Math.atan2(e.clientY - drag.cy, e.clientX - drag.cx) - drag.a0) * 180 / Math.PI);
+});
+const endDrag = () => { drag = null; stage.classList.remove("drag"); };
+stage.addEventListener("pointerup", endDrag); stage.addEventListener("pointercancel", endDrag);
+const ro = new ResizeObserver(() => { layout(); draw(); });
+ro.observe(stage);
+
+// ---------- Start ----------
+setCount(24); layout(); setTilt(0);
+const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+let last = performance.now();
+function tick(now) {
+  const dt = Math.min(0.05, (now - last) / 1000); last = now;
+  if (spin && !reduce) setTilt(tilt + 15 * dt);
+  if (turnTo !== null) {
+    const d = ((turnTo - tilt + 540) % 360) - 180;
+    if (Math.abs(d) < 0.5 || reduce) { setTilt(turnTo); turnTo = null; }
+    else setTilt(tilt + Math.sign(d) * Math.min(Math.abs(d), Math.max(30, Math.abs(d) * 2) * dt));
+  }
+  step(dt, gravity());
+  render(dt); draw();
+  requestAnimationFrame(tick);
+}
+requestAnimationFrame(tick);
+}
+</script>
+</body>
+</html>
