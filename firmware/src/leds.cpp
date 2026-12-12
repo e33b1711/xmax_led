@@ -22,8 +22,12 @@ void begin(int h) {
   // FastLED rechnet den Strom selbst und dimmt das ganze Bild, wenn es zu viel wird
   FastLED.setMaxPowerInVoltsAndMilliamps(5, LED_MAX_MA);
   FastLED.setCorrection(TypicalLEDStrip);
+  // Einmal die größtmögliche Kette dunkel schalten, auch wenn die gespeicherte Höhe kleiner ist:
+  // was beim Einschalten Störungen eingefangen hat, wird so sicher gelöscht.
   clear();
+  ctrl->setLeds(leds, NUM_LEDS_MAX);
   FastLED.show();
+  ctrl->setLeds(leds, count());
 }
 
 uint16_t xy(int x, int y) {

@@ -79,7 +79,7 @@ svg .note5 { fill: var(--v5); }
     <path class="w5" d="M120 100 H140"/>
     <rect class="part" x="140" y="92" width="50" height="16"/>
     <path class="wg" d="M140 100 H190"/>
-    <text x="165" y="84" text-anchor="middle">Sicherung 5 A</text>
+    <text x="165" y="84" text-anchor="middle">Sicherung T5A (träge)</text>
     <path class="w5" d="M190 100 H1040 V260"/>
     <text class="note5" x="215" y="88">+5 V</text>
     <text class="t-sub" x="620" y="88">Stromkabel ≥ 1,5 mm², an beiden Panels einspeisen</text>
@@ -228,7 +228,7 @@ svg .note5 { fill: var(--v5); }
         <tr><td>14 VCC</td><td>+5 V, 100 nF direkt daneben nach GND</td></tr>
         <tr><td>7 GND</td><td>Masse</td></tr>
         <tr><td>1 1OE</td><td>GND (Puffer 1 eingeschaltet)</td></tr>
-        <tr><td>2 1A</td><td>GPIO16 vom ESP</td></tr>
+        <tr><td>2 1A</td><td>GPIO16 vom ESP, <b>10 kΩ von Pin 2 nach GND</b> (hält die Datenleitung beim Einschalten auf LOW, sonst kann die Matrix voll weiß aufleuchten)</td></tr>
         <tr><td>3 1Y</td><td>über 390 Ω (330–470 Ω) zu DIN Panel oben</td></tr>
         <tr><td>4, 10, 13</td><td>+5 V (übrige Puffer aus)</td></tr>
         <tr><td>5, 9, 12</td><td>GND (übrige Eingänge nicht offen lassen)</td></tr>
@@ -254,6 +254,7 @@ svg .note5 { fill: var(--v5); }
         <li>Elkos richtig herum: der Streifen auf dem Gehäuse ist Minus.</li>
         <li>Alle Massen verbunden: Netzteil, ESP, Pegelwandler, Panels, Sensor. Die LED-Masse dick direkt zum Netzteil führen, nicht über den ESP oder das Steckbrett.</li>
         <li>Den Sensor nur an 3V3 anschließen, nie an 5 V.</li>
+        <li>10 kΩ Pull-down an Pin 2 des 74AHCT125 nicht vergessen: Ohne ihn ist der Eingang beim Einschalten offen, die LEDs lesen Störungen als „voll weiß“ und ziehen bis 15 A pro Panel.</li>
         <li>Der Widerstand gehört nah an DIN, die Datenleitung vom Pegelwandler zum Panel sollte kurz sein.</li>
         <li>Laut <code>config.h</code> (<code>CHAIN_TOP_PANEL_FIRST 1</code>) laufen die Daten zuerst ins obere Panel. Mit <code>t</code> auf der Konsole prüfen.</li>
         <li>Erst mit USB flashen, dann das Netzteil dazu. Die Schottky-Diode verhindert, dass beide Quellen gegeneinander arbeiten.</li>

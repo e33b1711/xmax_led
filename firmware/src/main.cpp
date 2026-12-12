@@ -143,12 +143,16 @@ static Touch::Event serialCommands() {
 }
 
 void setup() {
-  Serial.begin(115200);
-  delay(200);
+  // Datenleitung sofort fest auf LOW und alle LEDs dunkel - vor allem anderen. Solange der Pin
+  // offen ist, können die LEDs Störungen als "voll weiß" lesen (bis 15 A pro 16x16-Panel).
+  pinMode(LED_PIN, OUTPUT);
+  digitalWrite(LED_PIN, LOW);
   settings.load();
   int h = settings.height;
-  Serial.printf("\nLED-Sanduhr %s (%dx%d)\n", FW_VERSION, MATRIX_W, h);
   Leds::begin(h);
+  Serial.begin(115200);
+  delay(200);
+  Serial.printf("\nLED-Sanduhr %s (%dx%d)\n", FW_VERSION, MATRIX_W, h);
   Health::begin();
   Imu::begin();
   Touch::begin();
