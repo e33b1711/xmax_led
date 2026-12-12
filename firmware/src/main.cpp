@@ -4,7 +4,7 @@
 //   Taste A kurz        Helligkeit (5 Stufen)
 //   Taste B kurz        Sanduhr: Laufzeit (1, 3, 5, 10, 15, 30 min), wird kurz als Zahl gezeigt
 //                       Lavalampe: Farbe (Lava, Grün, Blau, Pink, Lila)
-//   Taste A 5 s         Betriebsart wechseln: Sanduhr -> Lavalampe -> Demo (alle 90 s abwechselnd)
+//   Taste A 5 s         Betriebsart wechseln: Sanduhr -> Lavalampe -> Demo (alle 90 s: Sanduhr, Lavalampe, Engel)
 //   Taste B 5 s         jetzt nach Updates suchen
 //   A + B 5 s           WLAN einrichten (eigenes WLAN "Sanduhr-XXXX", Handy verbinden)
 //   Umdrehen            Sand läuft in die andere Richtung - wie bei einer echten Sanduhr
@@ -21,6 +21,7 @@
 #include "leds.h"
 #include "sand.h"
 #include "lava.h"
+#include "angel.h"
 #include "imu.h"
 #include "touch.h"
 #include "net.h"
@@ -36,7 +37,7 @@ static uint32_t simUs = 0;   // Rechenzeit der Simulation je Bild (geglättet), 
 static const uint8_t N_MODES = 3;
 static const char *MODE_NAMES[N_MODES] = {"Sanduhr", "Lavalampe", "Demo"};
 static const uint32_t DEMO_MS = 90000;
-static const uint8_t DEMO_SCENES[] = {0, 1};   // Sanduhr, Lavalampe (8-Bit-Animation folgt)
+static const uint8_t DEMO_SCENES[] = {0, 1, 2};   // Sanduhr, Lavalampe, Engel
 static uint8_t demoIdx = 0;
 static uint32_t demoSince = 0;
 
@@ -46,6 +47,7 @@ static uint8_t scene() { return settings.mode == 2 ? DEMO_SCENES[demoIdx] : sett
 static void enterScene(uint8_t s) {
   if (s == 0) Sand::refill();
   if (s == 1) Lava::reset();
+  if (s == 2) Angel::reset();
 }
 
 // Lage von Hand (ohne Sensor oder zum Testen): Azimut = Drehung in der Matrixebene
@@ -146,6 +148,7 @@ static Touch::Event serialCommands() {
       Leds::setHeight(settings.height);
       Sand::begin(settings.height, 0.8f);
       Lava::begin(settings.height);
+      Angel::begin(settings.height);
       Serial.printf("Matrix jetzt %dx%d (gespeichert)\n", MATRIX_W, settings.height);
     }
     if (c == 's')
@@ -173,6 +176,7 @@ void setup() {
   Touch::begin();
   Sand::begin(h, 0.8f);
   Lava::begin(h);
+  Angel::begin(h);
   Net::begin();
   Updater::begin();
   printHelp();
@@ -255,6 +259,16 @@ void loop() {
       demoSince = now;
       demoIdx = (demoIdx + 1) % sizeof(DEMO_SCENES);
       enterScene(scene());
+    }
+    if (scene() == 2) {
+      uint32_t t0 = micros();
+      Angel::step(gx, gy, dt);
+      Leds::clear();
+      Angel::render();
+      simUs = (simUs * 7 + (micros() - t0)) / 8;
+      drawOverlay();
+      Leds::show(settings.brightness());
+      return;
     }
     if (scene() == 1) {
       float spin = manualPose ? 0 : Imu::spin();
