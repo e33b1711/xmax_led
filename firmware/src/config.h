@@ -37,9 +37,9 @@
 // Welche Sensorachse zeigt in Matrix-Richtung +x (nach rechts) bzw. +y (nach unten)?
 // Achse: 0 = X, 1 = Y, 2 = Z; Vorzeichen +1/-1. Am Prototyp per serieller Ausgabe bestimmen.
 #define IMU_MX_AXIS 0
-#define IMU_MX_SIGN 1
+#define IMU_MX_SIGN -1
 #define IMU_MY_AXIS 1
-#define IMU_MY_SIGN -1
+#define IMU_MY_SIGN 1
 
 // ---------- Touch-Tasten ----------
 // Sicher nutzbare Touch-Pins: 4, 13, 14, 27 (32/33 nur ohne Poti). -1 = nicht bestückt.
