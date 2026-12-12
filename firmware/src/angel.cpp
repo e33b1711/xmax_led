@@ -203,7 +203,6 @@ void step(float gx, float gy, float dt) {
 
 // ---------- Zeichnen ----------
 static CRGB buf[W * HMAX];
-static uint8_t mask[W * HMAX];
 
 static void blendPx(int x, int y, const CRGB &col, float a) {
   if (x < 0 || y < 0 || x >= W || y >= H || a <= 0) return;
@@ -240,7 +239,6 @@ void render() {
   // sinkt er (kaum Kraft nötig), gleitet er mit erhobenen Flügeln
   int wing = (thrust < 4 && lastMag >= 0.25f) ? W_UP : FLAP[(int)flapPh % 4];
   compose(wing, blinkT < 0 ? E_SHUT : look);
-  memset(mask, 0, sizeof(mask));
   static int16_t px[24 * 24], py[24 * 24];
   static CRGB pc[24 * 24];
   int n = 0;
@@ -273,20 +271,8 @@ void render() {
         if (cnt[j] > cnt[b]) b = j;
       if (crisp || cnt[b] >= 3 || (cnt[b] >= 2 && center == chs[b])) {
         px[n] = x; py[n] = y; pc[n] = pal(chs[b]); n++;
-        mask[y * W + x] = 1;
       }
     }
-  // dunkler Saum um den Engel
-  for (int i = 0; i < n; i++)
-    for (int dy = -1; dy <= 1; dy++)
-      for (int dx = -1; dx <= 1; dx++) {
-        int X = px[i] + dx, Y = py[i] + dy;
-        if (X < 0 || Y < 0 || X >= W || Y >= H || mask[Y * W + X]) continue;
-        mask[Y * W + X] = 2;   // nur einmal abdunkeln
-        float f = (dx && dy) ? 0.55f : 0.3f;
-        CRGB &p = buf[Y * W + X];
-        p.r *= f; p.g *= f; p.b *= f;
-      }
   // Leuchten, am Heiligenschein golden
   float hx, hy;
   toWorld(6.5f, 0.5f, hx, hy);
