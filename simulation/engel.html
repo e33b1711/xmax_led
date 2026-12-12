@@ -1,0 +1,437 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Der Engel auf 16×32</title>
+<meta name="claude:search" content="Pixel-Engel auf einer simulierten 16×32-LED-Matrix: ein kleiner Engel mit Heiligenschein, braunem Haar, weißem Kleid und Flügeln fliegt frei umher und folgt der Schwerkraft. Dreht man die Matrix, sackt er ab, dreht sich mit und fängt sich mit kräftigen Flügelschlägen; flach gelegt schwebt er. Goldener Glitzer rieselt nach unten. Mit Bildersatz der Flügelschläge.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500&family=Rubik:wght@400;500&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#161a2a;--panel:#1f2438;--line:#323a55;--ink:#eef0f8;--muted:#a6abc4;--accent:#e6b93c;--sky:#8fc7e8}
+:root[data-theme=light]{color-scheme:dark}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Rubik,system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:1240px;margin:0 auto;padding:22px 16px 30px;display:grid;gap:18px}
+h1{font:500 clamp(28px,4.4vw,44px)/1.05 "Pixelify Sans",system-ui,sans-serif;margin:0}
+h2{font:500 22px/1.2 "Pixelify Sans",system-ui,sans-serif;margin:0}
+header p{margin:10px 0 0;color:var(--muted);max-width:68ch}
+.main{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:22px;align-items:start}
+@media(max-width:860px){.main{grid-template-columns:minmax(0,1fr)}}
+#stage{position:relative;width:100%;height:min(78vh,760px);min-height:420px;touch-action:none;cursor:grab;border-radius:10px;background:#0c0f1a;overflow:hidden;border:1px solid var(--line)}
+#stage.drag{cursor:grabbing}
+#board{position:absolute;left:50%;top:50%;transform-origin:50% 50%}
+.state{position:absolute;left:14px;top:12px;font:500 18px "Pixelify Sans",sans-serif;color:var(--accent);pointer-events:none}
+.grav{position:absolute;right:14px;bottom:12px;color:var(--muted);font-size:13px;display:flex;gap:6px;align-items:center;pointer-events:none}
+.hint{color:var(--muted);font-size:14px;margin-top:8px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px;display:grid;gap:18px}
+.group{display:grid;gap:8px}
+label{font-size:14px;color:var(--muted);display:flex;justify-content:space-between;gap:8px}
+output{color:var(--ink);font-variant-numeric:tabular-nums}
+input[type=range]{width:100%;accent-color:var(--accent);height:28px}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+button{flex:1 1 auto;min-height:44px;border:1px solid var(--line);background:#283050;color:var(--ink);font:500 15px Rubik,sans-serif;padding:8px 12px;border-radius:8px;cursor:pointer}
+button[aria-pressed=true]{border-color:var(--accent);background:#3a3524}
+button:focus-visible,input:focus-visible{outline:2px solid var(--sky);outline-offset:2px}
+.states{list-style:none;margin:0;padding:14px 0 0;border-top:1px solid var(--line);display:grid;gap:6px;font-size:14px;color:var(--muted)}
+.states li{display:flex;gap:10px}
+.states li.on{color:var(--ink)}
+.states b{font-weight:500;min-width:6.5em}
+.states li.on b{color:var(--accent)}
+.sheet{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px;display:grid;gap:12px}
+.sheet p{margin:0;color:var(--muted);font-size:14px;max-width:75ch}
+.frames{display:flex;flex-wrap:wrap;gap:10px}
+.frame{display:grid;justify-items:center;gap:4px;font-size:13px;color:var(--muted);width:92px;text-align:center}
+.frame canvas{image-rendering:pixelated;width:78px;height:90px;background:#070a12;border-radius:6px}
+.foot{color:var(--muted);font-size:14px;max-width:75ch}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Der Engel</h1>
+    <p>Ein kleiner Engel fliegt frei durch den Nachthimmel und hält sich immer mit dem Kopf gegen die Schwerkraft. Je mehr Kraft er zum Schweben braucht, desto schneller schlägt er mit den Flügeln. Dreht man die Matrix, sackt er ab, dreht sich mit und fängt sich wieder.</p>
+  </header>
+  <div class="main">
+    <div>
+      <div id="stage" aria-label="LED-Matrix, zum Drehen ziehen">
+        <canvas id="board"></canvas>
+        <div class="state" id="state">schwebt</div>
+        <div class="grav"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M7 1v10M3 7l4 5 4-5" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>Schwerkraft</div>
+      </div>
+      <div class="hint">Am Bild ziehen dreht die Matrix. Schnell umdrehen und zuschauen, wie er sich fängt.</div>
+    </div>
+    <div class="panel">
+      <div class="group">
+        <label for="tilt">Drehung <output id="tilt-out">0°</output></label>
+        <input id="tilt" type="range" min="-180" max="180" step="1" value="0">
+        <div class="row"><button id="spin" aria-pressed="false">Langsam drehen</button><button id="upright">Aufrecht</button></div>
+        <div class="row"><button id="side">Quer</button><button id="head">Kopfüber</button><button id="flip">Umdrehen</button></div>
+      </div>
+      <div class="group">
+        <label for="flat">Nach hinten kippen <output id="flat-out">0°</output></label>
+        <input id="flat" type="range" min="0" max="90" step="1" value="0">
+      </div>
+      <div class="group">
+        <label for="bright">Helligkeit <output id="bright-out">80 %</output></label>
+        <input id="bright" type="range" min="20" max="100" step="5" value="80">
+      </div>
+      <ul class="states" id="states"></ul>
+    </div>
+  </div>
+  <section class="sheet">
+    <h2>Bildersatz</h2>
+    <p>Der Engel ist 13 × 15 Pixel groß. Die Flügel sind eigene Teile mit drei Stellungen; Kopf, Augen und Flügel werden je nach Flug zusammengesetzt.</p>
+    <div class="frames" id="frames"></div>
+  </section>
+  <p class="foot">Eigener Entwurf nach dem klassischen Motiv: Heiligenschein, braunes Haar, weißes Kleid, kleine Flügel. Die Logik ist so geschrieben, dass sie sich direkt auf den ESP32 übertragen lässt.</p>
+</div>
+
+<script>
+{
+"use strict";
+const MW = 16, MH = 32, AW = 13, AH = 15;
+
+// ---------- Farben ----------
+const PAL = {
+  y: [150, 100, 20], Y: [240, 190, 50],                       // Heiligenschein
+  h: [92, 48, 22], H: [140, 82, 40], j: [190, 126, 72],        // Haar
+  s: [190, 138, 116], S: [238, 194, 164], r: [240, 150, 140],  // Haut, Wangen
+  K: [64, 38, 32], m: [196, 76, 80],                           // Augen, Mund
+  w: [140, 146, 170], W: [228, 230, 238],                      // Kleid: Falte, Grund
+  e: [150, 160, 190], E: [246, 248, 255],                      // Flügel: Kante, Grund
+};
+const SKY_TOP = [1, 3, 10], SKY_BOT = [4, 8, 20], STAR = [34, 40, 66], GOLD = [255, 200, 80];
+
+// ---------- Engel: Körper (13 breit, Frontansicht) ----------
+const BODY = [
+  "...yYYYYYy...",
+  ".............",
+  "....hHHHh....",
+  "...hHjHjHh...",
+  "...hhSSShh...",
+  "...hSKSKSh...",
+  "...hrSmSrh...",
+  "....hsSsh....",
+  "....wWWWw....",
+  "...wWWWWWw...",
+  "...SwWWWwS...",
+  "...wWWWWWw...",
+  "..wWWWWWWWw..",
+  "..wwWWwWWww..",
+  ".....S.S.....",
+];
+const EYES = { mid: "...hSKSKSh...", left: "...hKSKSSh...", right: "...hSSKSKh...", shut: "...hSsSsSh..." };
+// linker Flügel (Spalten 0-3), der rechte ist gespiegelt; [erste Zeile, Zeilen]
+const WING = {
+  up:   [5, ["e...", "Ee..", "EEe.", ".EEe", "..Ee"]],
+  mid:  [8, [".ee.", "eEEe", "eEEE", ".eEe"]],
+  down: [9, ["..e.", ".eEe", "eEE.", "EEe.", "e..."]],
+};
+const FLAP = ["up", "mid", "down", "mid"];
+
+function compose(wing, eyes) {
+  const g = Array.from({ length: AH }, () => Array(AW).fill("."));
+  const [r0, rows] = WING[wing];
+  rows.forEach((row, i) => [...row].forEach((ch, x) => {
+    if (ch === ".") return;
+    g[r0 + i][x] = ch; g[r0 + i][AW - 1 - x] = ch;
+  }));
+  BODY.forEach((row, y) => {
+    const src = y === 5 ? EYES[eyes] : row;
+    [...src].forEach((ch, x) => { if (ch !== ".") g[y][x] = ch; });
+  });
+  return g.map((r) => r.join(""));
+}
+
+// ---------- Zustand ----------
+let tilt = 0, flat = 0, spin = false, bright = 0.8, t = 0;
+const ang = {
+  x: 8, y: 14, vx: 0, vy: 0, psi: 0,
+  tx: 8, ty: 14, nextT: 3,
+  flapPh: 0, thrust: 0, blink: 3, look: "mid", lookT: 0,
+  mode: "hover",
+};
+const stars = [], dust = [];
+const rnd = (a, b) => a + Math.random() * (b - a);
+const angDiff = (a, b) => Math.atan2(Math.sin(a - b), Math.cos(a - b));
+const STATE_NAMES = { hover: "schwebt", climb: "steigt", sink: "sinkt", catch: "fängt sich", zero: "schwerelos" };
+
+function gravity() {
+  const th = tilt * Math.PI / 180, s = Math.cos(flat * Math.PI / 180);
+  return { gx: Math.sin(th) * s, gy: Math.cos(th) * s };
+}
+
+// ---------- Flug ----------
+const G = 30, UP_MAX = 58, SIDE_MAX = 22;
+function extents(psi) {
+  const c = Math.abs(Math.cos(psi)), s = Math.abs(Math.sin(psi));
+  return [c * AW / 2 + s * AH / 2, s * AW / 2 + c * AH / 2];
+}
+function step(dt, g) {
+  t += dt;
+  const mag = Math.hypot(g.gx, g.gy);
+  const ga = Math.atan2(g.gx, g.gy);
+  const [ex, ey] = extents(ang.psi);
+  const minX = ex, maxX = MW - ex, minY = ey, maxY = MH - ey;
+
+  // neues Ziel: langsam irgendwo hin
+  ang.nextT -= dt;
+  if (ang.nextT < 0) {
+    ang.tx = rnd(Math.min(minX, maxX), Math.max(minX, maxX));
+    ang.ty = rnd(Math.min(minY, maxY), Math.max(minY, maxY));
+    ang.nextT = rnd(3.5, 7);
+  }
+
+  let ax = 0, ay = 0;
+  if (mag < 0.25) {
+    // schwerelos: sanftes Treiben
+    ang.mode = "zero";
+    ax = (ang.tx - ang.x) * 0.25 - ang.vx * 0.6;
+    ay = (ang.ty - ang.y) * 0.25 - ang.vy * 0.6;
+    ang.thrust += (6 - ang.thrust) * dt * 2;
+  } else {
+    const ux = -g.gx / mag, uy = -g.gy / mag;          // "oben" für den Engel
+    // gewünschte Beschleunigung zum Ziel, dann Schwerkraft ausgleichen
+    const dax = (ang.tx - ang.x) * 1.6 - ang.vx * 2.2, day = (ang.ty - ang.y) * 1.6 - ang.vy * 2.2;
+    let need = [dax - g.gx * G, day - g.gy * G];
+    // Flügel drücken nur nach "oben" des Körpers (nicht der Welt): erst muss er sich drehen
+    const bux = -Math.sin(ang.psi), buy = -Math.cos(ang.psi);
+    let up = need[0] * bux + need[1] * buy, side = need[0] * -buy + need[1] * bux;
+    up = Math.max(0, Math.min(UP_MAX, up));
+    side = Math.max(-SIDE_MAX, Math.min(SIDE_MAX, side));
+    const align = Math.max(0, Math.cos(angDiff(ang.psi, ga)));   // verdreht = weniger Kraft
+    up *= 0.25 + 0.75 * align; side *= align;
+    ax = g.gx * G + up * bux + side * -buy;
+    ay = g.gy * G + up * buy + side * bux;
+    ang.thrust += (up - ang.thrust) * Math.min(1, dt * 6);
+    const off = Math.abs(angDiff(ang.psi, ga));
+    const vUp = ang.vx * ux + ang.vy * uy;
+    ang.mode = off > 0.6 ? "catch" : vUp > 2.5 ? "climb" : vUp < -2.5 ? "sink" : "hover";
+  }
+  ang.vx += ax * dt; ang.vy += ay * dt;
+  const sp = Math.hypot(ang.vx, ang.vy);
+  if (sp > 22) { ang.vx *= 22 / sp; ang.vy *= 22 / sp; }
+  ang.x += ang.vx * dt; ang.y += ang.vy * dt;
+  if (ang.x < minX) { ang.x = minX; ang.vx = Math.abs(ang.vx) * 0.3; }
+  if (ang.x > maxX) { ang.x = maxX; ang.vx = -Math.abs(ang.vx) * 0.3; }
+  if (ang.y < minY) { ang.y = minY; ang.vy = Math.abs(ang.vy) * 0.3; }
+  if (ang.y > maxY) { ang.y = maxY; ang.vy = -Math.abs(ang.vy) * 0.3; }
+  if (maxX < minX) ang.x = MW / 2;
+
+  // Drehung: Kopf gegen die Schwerkraft, leicht in die Flugrichtung geneigt
+  if (mag >= 0.25) {
+    const side = ang.vx * Math.cos(ga) - ang.vy * Math.sin(ga);
+    const lean = Math.max(-0.3, Math.min(0.3, side * 0.035));
+    ang.psi += angDiff(ga - lean, ang.psi) * Math.min(1, dt * 2.6);
+  }
+
+  // Flügelschlag: schneller, je mehr Kraft gebraucht wird
+  const rate = 1.2 + ang.thrust / UP_MAX * 7;
+  const before = Math.floor(ang.flapPh);
+  ang.flapPh += dt * rate;
+  if (Math.floor(ang.flapPh) !== before && FLAP[Math.floor(ang.flapPh) % 4] === "down" && mag >= 0.25) sprinkle(g);
+
+  // Augen: blinzeln, in Flugrichtung schauen
+  ang.blink -= dt; if (ang.blink < -0.14) ang.blink = rnd(2.5, 6);
+  const lat = ang.vx * Math.cos(ang.psi) - ang.vy * Math.sin(ang.psi);
+  ang.look = lat > 3 ? "right" : lat < -3 ? "left" : "mid";
+
+  for (const d of dust) {
+    d.vx += g.gx * 6 * dt; d.vy += g.gy * 6 * dt;
+    d.vx *= 1 - dt * 0.8; d.vy *= 1 - dt * 0.8;
+    d.x += d.vx * dt; d.y += d.vy * dt; d.life -= dt;
+  }
+  for (let i = dust.length - 1; i >= 0; i--) if (dust[i].life <= 0) dust.splice(i, 1);
+}
+// goldener Glitzer am Saum bei jedem Abschlag
+function sprinkle(g) {
+  const [hx, hy] = toWorld(6.5, 14);
+  for (let i = 0; i < 2; i++) dust.push({ x: hx + rnd(-2, 2), y: hy + rnd(-0.5, 0.5), vx: rnd(-1.5, 1.5) + g.gx * 2, vy: rnd(-1.5, 1.5) + g.gy * 2, life: rnd(1.2, 2.2) });
+}
+// Sprite-Koordinate -> Matrix (Drehung um die Mitte des Engels)
+function toWorld(sx, sy) {
+  const lx = sx - AW / 2, ly = sy - AH / 2, c = Math.cos(ang.psi), s = Math.sin(ang.psi);
+  return [ang.x + lx * c + ly * s, ang.y - lx * s + ly * c];
+}
+
+// ---------- Zeichnen ----------
+const led = new Float32Array(MW * MH * 3);
+function put(x, y, c, a = 1) {
+  x = Math.floor(x); y = Math.floor(y);
+  if (x < 0 || y < 0 || x >= MW || y >= MH || a <= 0) return;
+  const i = (y * MW + x) * 3; a = Math.min(1, a);
+  for (let k = 0; k < 3; k++) led[i + k] = c[k] * a + led[i + k] * (1 - a);
+}
+function currentRows() {
+  const wing = ang.thrust < 4 && ang.mode !== "zero" ? "up" : FLAP[Math.floor(ang.flapPh) % 4];
+  return compose(wing, ang.blink < 0 ? "shut" : ang.look);
+}
+const SAMPLES = [[0.5, 0.5], [0.22, 0.22], [0.78, 0.22], [0.22, 0.78], [0.78, 0.78]];
+function angelPixels(rows) {
+  const out = [], c = Math.cos(ang.psi), s = Math.sin(ang.psi);
+  const crisp = Math.abs(Math.sin(ang.psi * 2)) < 1e-6;
+  // beim Abschlag hebt sich der Körper um einen Pixel
+  const bob = FLAP[Math.floor(ang.flapPh) % 4] === "down" ? -0.8 : 0;
+  const ox = ang.x, oy = ang.y;
+  for (let y = Math.floor(oy - 11); y <= oy + 11; y++) for (let x = Math.floor(ox - 11); x <= ox + 11; x++) {
+    const hits = {}; let center = null, best = null;
+    for (let k = 0; k < (crisp ? 1 : SAMPLES.length); k++) {
+      const dx = x + SAMPLES[k][0] - ox, dy = y + SAMPLES[k][1] - oy;
+      const lx = dx * c - dy * s, ly = dx * s + dy * c - bob;
+      const sx = Math.floor(lx + AW / 2), sy = Math.floor(ly + AH / 2);
+      if (sx < 0 || sx >= AW || sy < 0 || sy >= AH) continue;
+      const ch = rows[sy][sx];
+      if (ch === ".") continue;
+      if (k === 0) center = ch;
+      hits[ch] = (hits[ch] || 0) + 1;
+      if (!best || hits[ch] > hits[best]) best = ch;
+    }
+    if (best && (crisp || hits[best] >= 3 || (hits[best] >= 2 && center === best))) out.push([x, y, PAL[best]]);
+  }
+  return out;
+}
+function halo(px) {
+  const mask = new Set(px.map(([x, y]) => y * MW + x)), done = new Set();
+  for (const [x, y] of px) for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+    const X = x + dx, Y = y + dy, k = Y * MW + X;
+    if (X < 0 || Y < 0 || X >= MW || Y >= MH || mask.has(k) || done.has(k)) continue;
+    done.add(k);
+    const f = dx && dy ? 0.55 : 0.3, i = k * 3;
+    for (let c = 0; c < 3; c++) led[i + c] *= f;
+  }
+}
+function glow(gx, gy, R, I, col) {
+  for (let y = Math.floor(gy - R); y <= gy + R; y++) for (let x = Math.floor(gx - R); x <= gx + R; x++) {
+    if (x < 0 || y < 0 || x >= MW || y >= MH) continue;
+    const d = Math.hypot(x + 0.5 - gx, y + 0.5 - gy);
+    if (d >= R) continue;
+    const L = Math.pow(1 - d / R, 1.8) * I, i = (y * MW + x) * 3;
+    for (let k = 0; k < 3; k++) led[i + k] = Math.min(255, led[i + k] + col[k] * L);
+  }
+}
+function render() {
+  led.fill(0);
+  for (let y = 0; y < MH; y++) {
+    const k = y / (MH - 1), col = SKY_TOP.map((v, i) => v + (SKY_BOT[i] - v) * k);
+    for (let x = 0; x < MW; x++) put(x, y, col);
+  }
+  for (const st of stars) put(st.x, st.y, STAR, 0.35 + 0.65 * Math.abs(Math.sin(t * st.f + st.p)));
+  for (const d of dust) put(d.x, d.y, GOLD, Math.min(1, d.life) * (0.6 + 0.4 * Math.sin(t * 20 + d.x)));
+  const px = angelPixels(currentRows());
+  halo(px);
+  // sanftes Leuchten um den Engel, etwas stärker am Heiligenschein
+  const [hx, hy] = toWorld(6.5, 0.5);
+  glow(ang.x, ang.y, 9, 0.05, [200, 210, 255]);
+  glow(hx, hy, 4, 0.18 + 0.04 * Math.sin(t * 2.2), GOLD);
+  for (const [x, y, c] of px) put(x, y, c);
+}
+
+// ---------- Ausgabe ----------
+const stage = document.getElementById("stage"), cv = document.getElementById("board"), ctx = cv.getContext("2d");
+let pitch = 16, pad = 10, dpr = 1;
+function layout() {
+  const w = stage.clientWidth, h = stage.clientHeight;
+  pitch = Math.max(6, Math.floor(Math.min(w, h) / Math.hypot(MW + 1.5, MH + 1.5)));
+  pad = Math.round(pitch * 0.6);
+  const bw = MW * pitch + 2 * pad, bh = MH * pitch + 2 * pad;
+  dpr = Math.min(2, window.devicePixelRatio || 1);
+  cv.width = bw * dpr; cv.height = bh * dpr; cv.style.width = bw + "px"; cv.style.height = bh + "px";
+  cv.style.marginLeft = -bw / 2 + "px"; cv.style.marginTop = -bh / 2 + "px";
+}
+const lum = (v) => Math.round(255 * Math.pow(Math.min(1, v / 255 * bright), 1 / 1.8));
+function draw() {
+  const bw = MW * pitch + 2 * pad, bh = MH * pitch + 2 * pad;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.fillStyle = "#05060c"; ctx.fillRect(0, 0, bw, bh);
+  const rr = pitch * 0.42, rg = pitch * 0.7;
+  for (let y = 0; y < MH; y++) for (let x = 0; x < MW; x++) {
+    const i = (y * MW + x) * 3, cx = pad + (x + 0.5) * pitch, cy = pad + (y + 0.5) * pitch;
+    ctx.fillStyle = "#0b0d16"; ctx.fillRect(cx - pitch * 0.44, cy - pitch * 0.44, pitch * 0.88, pitch * 0.88);
+    if (led[i] + led[i + 1] + led[i + 2] < 3) continue;
+    const R = lum(led[i]), Gc = lum(led[i + 1]), B = lum(led[i + 2]);
+    ctx.fillStyle = `rgba(${R},${Gc},${B},0.18)`; ctx.beginPath(); ctx.arc(cx, cy, rg, 0, 6.2832); ctx.fill();
+    ctx.fillStyle = `rgb(${R},${Gc},${B})`; ctx.fillRect(cx - rr, cy - rr, rr * 2, rr * 2);
+  }
+}
+
+// ---------- Bildersatz ----------
+function sheet() {
+  const list = [["Flügel oben", compose("up", "mid")], ["Flügel Mitte", compose("mid", "mid")], ["Flügel unten", compose("down", "mid")],
+    ["Blick links", compose("mid", "left")], ["Blick rechts", compose("mid", "right")], ["Blinzeln", compose("mid", "shut")]];
+  document.getElementById("frames").innerHTML = list.map(([n], i) => `<div class="frame"><canvas id="fr${i}" width="13" height="15"></canvas>${n}</div>`).join("");
+  list.forEach(([, rows], i) => {
+    const c = document.getElementById("fr" + i).getContext("2d");
+    rows.forEach((row, y) => [...row].forEach((ch, x) => { if (ch === ".") return; c.fillStyle = `rgb(${PAL[ch]})`; c.fillRect(x, y, 1, 1); }));
+  });
+}
+
+// ---------- Bedienung ----------
+const $ = (id) => document.getElementById(id);
+const STATE_INFO = [
+  ["hover", "ruhige Flügelschläge, treibt umher"], ["climb", "schlägt kräftiger"], ["sink", "gleitet mit erhobenen Flügeln"],
+  ["catch", "nach dem Umdrehen: dreht sich und fängt sich"], ["zero", "flach gelegt, langsame Schläge"],
+];
+$("states").innerHTML = STATE_INFO.map(([k, d]) => `<li id="s-${k}"><b>${STATE_NAMES[k]}</b><span>${d}</span></li>`).join("");
+function setTilt(v, fromSlider) {
+  v = ((v + 180) % 360 + 360) % 360 - 180; tilt = v;
+  cv.style.transform = `rotate(${v}deg)`;
+  if (!fromSlider) $("tilt").value = Math.round(v);
+  $("tilt-out").textContent = Math.round(v) + "°";
+}
+let turnTo = null, turnFast = false;
+function setSpin(on) { spin = on; $("spin").setAttribute("aria-pressed", on); }
+function turn(v, fast) { setSpin(false); turnTo = v; turnFast = !!fast; }
+$("tilt").oninput = (e) => { turnTo = null; setSpin(false); setTilt(+e.target.value, true); };
+$("flat").oninput = (e) => { flat = +e.target.value; $("flat-out").textContent = flat + "°"; };
+$("bright").oninput = (e) => { bright = +e.target.value / 100; $("bright-out").textContent = e.target.value + " %"; };
+$("spin").onclick = () => { turnTo = null; setSpin(!spin); };
+$("upright").onclick = () => turn(0);
+$("side").onclick = () => turn(90);
+$("head").onclick = () => turn(180);
+$("flip").onclick = () => turn(tilt + 180 > 180 ? tilt - 180 : tilt + 180, true);
+let drag = null;
+stage.addEventListener("pointerdown", (e) => {
+  const r = stage.getBoundingClientRect();
+  drag = { cx: r.left + r.width / 2, cy: r.top + r.height / 2, t0: tilt };
+  drag.a0 = Math.atan2(e.clientY - drag.cy, e.clientX - drag.cx);
+  turnTo = null; setSpin(false); stage.setPointerCapture(e.pointerId); stage.classList.add("drag");
+});
+stage.addEventListener("pointermove", (e) => {
+  if (!drag) return;
+  setTilt(drag.t0 + (Math.atan2(e.clientY - drag.cy, e.clientX - drag.cx) - drag.a0) * 180 / Math.PI);
+});
+const endDrag = () => { drag = null; stage.classList.remove("drag"); };
+stage.addEventListener("pointerup", endDrag); stage.addEventListener("pointercancel", endDrag);
+const ro = new ResizeObserver(() => { layout(); draw(); });
+ro.observe(stage);
+
+// ---------- Start ----------
+for (let i = 0; i < 16; i++) stars.push({ x: Math.floor(rnd(0, MW)), y: Math.floor(rnd(0, MH)), f: rnd(0.3, 1.2), p: rnd(0, 6) });
+sheet(); layout(); setTilt(0);
+const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+let last = performance.now(), shown = "";
+function tick(now) {
+  const dt = Math.min(0.05, (now - last) / 1000); last = now;
+  if (spin && !reduce) setTilt(tilt + 15 * dt);
+  if (turnTo !== null) {
+    const d = ((turnTo - tilt + 540) % 360) - 180;
+    const speed = turnFast ? 400 : Math.max(15, Math.abs(d) * 1.2);
+    if (Math.abs(d) < 0.5 || reduce) { setTilt(turnTo); turnTo = null; }
+    else setTilt(tilt + Math.sign(d) * Math.min(Math.abs(d), speed * dt));
+  }
+  step(dt, gravity());
+  render(); draw();
+  if (shown !== ang.mode) {
+    shown = ang.mode;
+    $("state").textContent = STATE_NAMES[ang.mode];
+    for (const k of Object.keys(STATE_NAMES)) $("s-" + k).classList.toggle("on", k === ang.mode);
+  }
+  requestAnimationFrame(tick);
+}
+requestAnimationFrame(tick);
+}
+</script>
+</body>
+</html>
