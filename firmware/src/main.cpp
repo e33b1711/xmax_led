@@ -3,8 +3,8 @@
 // Bedienung:
 //   Taste A kurz        Helligkeit (5 Stufen)
 //   Taste B kurz        Sanduhr: Laufzeit (1, 3, 5, 10, 15, 30 min), wird kurz als Zahl gezeigt
-//                       Wasser: Farbe (Blau, Türkis, Grün, Lila, Lava)
-//   Taste A 5 s         Betriebsart wechseln: Sanduhr <-> Wasser
+//                       Lavalampe: Farbe (Lava, Grün, Blau, Pink, Lila)
+//   Taste A 5 s         Betriebsart wechseln: Sanduhr <-> Lavalampe
 //   Taste B 5 s         jetzt nach Updates suchen
 //   A + B 5 s           WLAN einrichten (eigenes WLAN "Sanduhr-XXXX", Handy verbinden)
 //   Umdrehen            Sand läuft in die andere Richtung - wie bei einer echten Sanduhr
@@ -13,20 +13,18 @@
 //   a = wie Taste A, b = wie Taste B, u = Update suchen (wie B 5 s), w = WLAN einrichten (wie A+B 5 s)
 //   t = Testbild 5 s, i = Sensorwerte, k = Touch-Werte, s = Status, ? = Hilfe,
 //   m = Matrixhöhe 16/32 umschalten (wird gespeichert), g = Betriebsart wechseln (wie A 5 s),
-//   r = Sanduhr/Wasser neu füllen, n = sichtbare WLAN-Netze mit Pegel
+//   r = Sanduhr/Lavalampe neu starten, n = sichtbare WLAN-Netze mit Pegel
 //   , / . = Azimut -/+5°, - / + = Elevation -/+5°, 0 = Lage wieder vom Sensor (Lage von Hand)
 #include <Arduino.h>
 #include "config.h"
 #include "settings.h"
 #include "leds.h"
 #include "sand.h"
-#include "water.h"
+#include "lava.h"
 #include "imu.h"
 #include "touch.h"
 #include "net.h"
 #include "updater.h"
-
-static const float WATER_FILL = 0.5f;   // Wasser: Anteil der Matrix
 
 enum Overlay : uint8_t { OV_NONE, OV_BRIGHT, OV_DURATION, OV_SEARCH };
 static Overlay overlay = OV_NONE;
@@ -95,8 +93,8 @@ static void drawUpdate() {
 }
 
 static void printHelp() {
-  Serial.println("Befehle: a Helligkeit, b Laufzeit (Wasser: Farbe), u Update suchen, w WLAN einrichten,\n"
-                 "         g Sanduhr/Wasser, r neu füllen, t Testbild, i Sensorwerte, k Touch-Werte, s Status,\n"
+  Serial.println("Befehle: a Helligkeit, b Laufzeit (Lavalampe: Farbe), u Update suchen, w WLAN einrichten,\n"
+                 "         g Sanduhr/Lavalampe, r neu starten, t Testbild, i Sensorwerte, k Touch-Werte, s Status,\n"
                  "         m Matrix 16/32, n WLAN-Netze, ? Hilfe\n"
                  "         , . Azimut -/+5°, - + Elevation -/+5°, 0 Lage wieder vom Sensor");
 }
@@ -111,7 +109,7 @@ static Touch::Event serialCommands() {
     if (c == 'u') ev = Touch::B_LONG;
     if (c == 'w') ev = Touch::AB_LONG;
     if (c == 'g') ev = Touch::A_LONG;
-    if (c == 'r') { Sand::refill(); Water::refill(); }
+    if (c == 'r') { Sand::refill(); Lava::reset(); }
     if (c == 'n') Net::listNetworks();
     if (c == '?' || c == 'h') printHelp();
     if (c == 't') testUntil = millis() + 5000;
@@ -131,12 +129,12 @@ static Touch::Event serialCommands() {
       settings.save();
       Leds::setHeight(settings.height);
       Sand::begin(settings.height, 0.8f);
-      Water::begin(settings.height, WATER_FILL);
+      Lava::begin(settings.height);
       Serial.printf("Matrix jetzt %dx%d (gespeichert)\n", MATRIX_W, settings.height);
     }
     if (c == 's')
       Serial.printf("Version %s, %s, Matrix %dx%d, Kanal %s, WLAN %s, Zeit %s, Sensor %s, Update: %s, Körner %d, Probe %s, Rechenzeit %.1f ms/Bild, Heap frei %u\n", FW_VERSION,
-                    settings.mode ? "Wasser" : "Sanduhr", MATRIX_W, Leds::height(), settings.channel.c_str(), Net::status().c_str(),
+                    settings.mode ? "Lavalampe" : "Sanduhr", MATRIX_W, Leds::height(), settings.channel.c_str(), Net::status().c_str(),
                     Net::timeValid() ? "ok" : "fehlt", Imu::ok() ? "ok" : "fehlt", Updater::lastResult(), Sand::count(),
                     Health::pending() ? "ja" : "nein", simUs / 1000.0f, ESP.getFreeHeap());
   }
@@ -158,7 +156,7 @@ void setup() {
   Imu::begin();
   Touch::begin();
   Sand::begin(h, 0.8f);
-  Water::begin(h, WATER_FILL);
+  Lava::begin(h);
   Net::begin();
   Updater::begin();
   printHelp();
@@ -188,7 +186,7 @@ void loop() {
       break;
     case Touch::B_SHORT:
       if (settings.mode == 1) {
-        settings.waterColor = (settings.waterColor + 1) % Water::N_COLORS;
+        settings.lavaColor = (settings.lavaColor + 1) % Lava::N_COLORS;
         settings.save();
         break;
       }
@@ -199,8 +197,8 @@ void loop() {
     case Touch::A_LONG:
       settings.mode = settings.mode ? 0 : 1;
       settings.save();
-      if (settings.mode == 1) Water::refill();
-      Serial.printf("Betriebsart: %s\n", settings.mode ? "Wasser" : "Sanduhr");
+      if (settings.mode == 1) Lava::reset();
+      Serial.printf("Betriebsart: %s\n", settings.mode ? "Lavalampe" : "Sanduhr");
       break;
     case Touch::B_LONG:
       showOverlay(OV_SEARCH, 4000);
@@ -237,17 +235,11 @@ void loop() {
     }
     if (settings.mode == 1) {
       float spin = manualPose ? 0 : Imu::spin();
-      if (!Imu::ok() && !manualPose) {
-        // ohne Sensor sanft hin und her schaukeln, damit sich etwas bewegt
-        float a = 0.45f * sinf(now / 1000.0f * TWO_PI / 7.0f);
-        gx = sinf(a);
-        gy = cosf(a);
-      }
       uint32_t t0 = micros();
-      Water::step(gx, gy, spin, dt);
-      simUs = (simUs * 7 + (micros() - t0)) / 8;
+      Lava::step(gx, gy, spin, dt);
       Leds::clear();
-      Water::render(settings.waterColor);
+      Lava::render(settings.lavaColor);
+      simUs = (simUs * 7 + (micros() - t0)) / 8;
       drawOverlay();
       Leds::show(settings.brightness());
       return;

@@ -21,10 +21,10 @@ später per Update übers Internet, nachts automatisch.
 | | |
 |---|---|
 | Umdrehen | Sand läuft in die andere Hälfte |
-| Wasser | halb volle Matrix: Kippen lässt es fließen, Schütteln schwappen, Drehen in der Ebene reißt es mit (Gyro) |
+| Lavalampe | warme Blasen steigen auf, kühlen ab und sinken; unten liegt immer der Lavasee (Kippen verlegt ihn), Schütteln wirbelt, Drehen in der Ebene lässt die Blasen nachschwingen (Gyro) |
 | Taste A kurz | Helligkeit (5 Stufen) |
-| Taste B kurz | Sanduhr: Laufzeit 1 (Standard) / 3 / 5 / 10 / 15 / 30 min, wird kurz als Zahl gezeigt; Wasser: Farbe Blau / Türkis / Grün / Lila / Lava |
-| Taste A 5 s | Betriebsart wechseln: Sanduhr ↔ Wasser (wird gespeichert) |
+| Taste B kurz | Sanduhr: Laufzeit 1 (Standard) / 3 / 5 / 10 / 15 / 30 min, wird kurz als Zahl gezeigt; Lavalampe: Farbe Lava / Grün / Blau / Pink / Lila |
+| Taste A 5 s | Betriebsart wechseln: Sanduhr ↔ Lavalampe (wird gespeichert) |
 | Taste B 5 s | jetzt nach Updates suchen |
 | A + B 5 s | WLAN einrichten: WLAN-Symbol blinkt, Handy mit „Sanduhr-XXXX“ verbinden, Netz wählen |
 
@@ -45,7 +45,7 @@ pio run -e prototyp16 -t upload -t monitor     # Prototyp mit einer 16×16
 ```
 
 Serielle Konsole (115200 Baud): `t` Testbild, `i` Sensorwerte, `k` Touch-Werte, `s` Status, `?` Hilfe,
-`m` Matrixhöhe 16/32 umschalten (wird im Gerät gespeichert), `g` Sanduhr ↔ Wasser, `r` neu füllen, `n` sichtbare WLAN-Netze mit Pegel.
+`m` Matrixhöhe 16/32 umschalten (wird im Gerät gespeichert), `g` Sanduhr ↔ Lavalampe, `r` neu starten, `n` sichtbare WLAN-Netze mit Pegel.
 Lage von Hand (ohne Sensor): `,` / `.` Azimut −/+5° (Drehung in der Ebene, 180° = auf dem Kopf),
 `-` / `+` Elevation −/+5° (nach hinten kippen, 90° = flach), `0` Lage wieder vom Sensor.
 Die Tasten lassen sich dort ersetzen (Prototyp ohne Touch): `a` wie Taste A, `b` wie Taste B,
