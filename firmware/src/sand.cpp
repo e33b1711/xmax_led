@@ -80,7 +80,7 @@ void begin(int height, float fill) {
   place(false);
 }
 
-void refill() { place(false); }
+void refill(bool flipped) { place(flipped); }
 
 int count() { return nGrains; }
 
