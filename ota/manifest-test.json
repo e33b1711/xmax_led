@@ -1,7 +1,7 @@
 {
-  "version": "0.1.9",
-  "url": "https://github.com/e33b1711/xmax_led/releases/download/v0.1.9/sanduhr-0.1.9.bin",
-  "size": 1075568,
-  "sha256": "dede63323fb8220030878f11a177d240c2f3407979bda0c16341d7ced7de602d",
-  "sig": "MEUCIQDietiZAL5JVelOKGp/iP520M474AVvpeThQ18YQbBUSQIgdt5u/E7Vo1ih+eyh2lSyKsVyt5lB0zeyrIxNUCsp0fM="
+  "version": "0.1.10",
+  "url": "https://github.com/e33b1711/xmax_led/releases/download/v0.1.10/sanduhr-0.1.10.bin",
+  "size": 1076256,
+  "sha256": "49844a996a18bce221363135c8b5c006bec6278018db2b13d9ae742c0dc693c1",
+  "sig": "MEUCIQDIyXiUE/WqtoAFSqGgeAXPWrMz+nvyu560Vnj6qmz+4AIgUSPPmiFN5BjZ302iQJkkVhyBwd1ha7vDE+BHJI/qqws="
 }
