@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Die Wanderin auf 16×32</title>
-<meta name="claude:search" content="Ruhige Pixel-Szene auf einer simulierten 16×32-LED-Matrix: eine Wanderin mit Laterne, Rucksack, Pferdeschwanz und langem Schal steht in einer verschneiten Felsnische und folgt nur der Schwerkraft. Dreht man die Matrix, geht sie bergab, fällt fließend auf die neue Unterseite und landet weich; flach gelegt schwebt sie. Haar, Schal und Laterne schwingen physikalisch, die Laterne wirft warmes Licht. Mit Bildersatz aller Animationsbilder.">
+<meta name="claude:search" content="Ruhige Pixel-Szene auf einer simulierten 16×32-LED-Matrix: eine schlanke Wanderin mit Laterne, langem offenem Haar, weinrotem Mantel und hellem Schal steht in einer verschneiten Felsnische und folgt nur der Schwerkraft. Dreht man die Matrix, geht sie bergab, fällt fließend auf die neue Unterseite und landet weich; flach gelegt schwebt sie. Haar, Schal und Laterne schwingen physikalisch, die Laterne wirft warmes Licht. Mit Bildersatz aller Animationsbilder.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500&family=Rubik:wght@400;500&display=swap">
@@ -82,7 +82,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--teal);outline-o
   </div>
   <section class="sheet">
     <h2>Bildersatz</h2>
-    <p>Alle Einzelbilder der Figur, 9 × 15 Pixel. Pferdeschwanz, Schal und Laterne sind nicht gezeichnet, sondern werden live als Pendel und Ketten gerechnet.</p>
+    <p>Alle Einzelbilder der Figur, 9 × 15 Pixel. Haarspitzen, Schalende und Laterne sind nicht gezeichnet, sondern werden live als Pendel und Ketten gerechnet.</p>
     <div class="frames" id="frames"></div>
   </section>
   <p class="foot">Figur und Szene sind eigene Entwürfe. Die Logik ist so geschrieben, dass sie sich direkt auf den ESP32 übertragen lässt.</p>
@@ -98,11 +98,10 @@ const PAL = {
   h: [38, 24, 52], H: [70, 45, 92], j: [118, 84, 138],        // Haar: Schatten, Grund, Glanz
   s: [165, 110, 98], S: [226, 172, 142], r: [205, 115, 112],   // Haut: Schatten, Grund, Wange
   K: [14, 10, 22],                                             // Auge
-  c: [22, 58, 74], C: [42, 104, 120], d: [72, 146, 154],       // Mantel: Schatten, Grund, Licht
-  a: [150, 92, 30], A: [212, 146, 52],                         // Schal
-  P: [118, 78, 48], p: [76, 48, 30],                           // Rucksack
-  G: [128, 84, 44],                                            // Gürtel
-  L: [56, 44, 72], B: [64, 40, 30], b: [104, 68, 46],          // Hose, Stiefel dunkel/hell
+  c: [70, 24, 46], C: [122, 48, 76], d: [166, 88, 112],        // Mantel (weinrot): Schatten, Grund, Licht
+  a: [160, 120, 64], A: [224, 186, 120],                       // Schal (hell, golden)
+  G: [60, 22, 38],                                             // Gürtel
+  L: [48, 38, 62], B: [40, 26, 26], b: [92, 60, 48],           // Strümpfe, Stiefel dunkel/hell
 };
 const ROCK = [34, 32, 48], ROCK2 = [24, 22, 36], SNOW = [96, 100, 122], FLAKE = [70, 72, 92];
 const SKY_TOP = [4, 5, 16], SKY_BOT = [15, 9, 25], STAR = [42, 42, 66];
@@ -110,31 +109,31 @@ const WARM = [255, 168, 72], CORE = [255, 222, 150], CAP = [86, 76, 66];
 
 // ---------- Figur: Teile (9 breit, Blick nach rechts) ----------
 const HEAD = {
-  side:  ["...hHHh..", "..hHjjHh.", ".hHHHHHHh", ".hHHSSSH.", ".hHSSSKS.", "..hSSSrS.", "...sSSs.."],
-  blink: ["...hHHh..", "..hHjjHh.", ".hHHHHHHh", ".hHHSSSH.", ".hHSSSsS.", "..hSSSrS.", "...sSSs.."],
-  up:    ["...hHHh..", "..hHjjHh.", ".hHHHHHHh", ".hHHSSKH.", ".hHSSSSS.", "..hSSSrS.", "...sSSs.."],
-  front: ["...hHHh..", "..hHjjHh.", ".hHHHHHHh", ".hHSSSHh.", ".hSKSKSh.", "..rSSSr..", "...sSs..."],
-  shut:  ["...hHHh..", "..hHjjHh.", ".hHHHHHHh", ".hHHSSSH.", ".hHSSssS.", "..hSSSrS.", "...sSSs.."],
+  side:  ["....hhh..", "...hHjHh.", "..hHjHHHh", "..hHHSSSh", "..hHHSKS.", "..hHHSrS.", "..hHhhsS."],
+  blink: ["....hhh..", "...hHjHh.", "..hHjHHHh", "..hHHSSSh", "..hHHSsS.", "..hHHSrS.", "..hHhhsS."],
+  up:    ["....hhh..", "...hHjHh.", "..hHjHHHh", "..hHHSKSh", "..hHHSSS.", "..hHHSrS.", "..hHhhsS."],
+  shut:  ["....hhh..", "...hHjHh.", "..hHjHHHh", "..hHHSSSh", "..hHHssS.", "..hHHSrS.", "..hHhhsS."],
+  front: ["...hhhh..", "..hHjjHh.", ".hHjHHHHh", ".hHSSSHh.", ".hSKSKSh.", ".hSrSrSh.", ".hhsSshh."],
 };
 const TORSO = {
-  stand:  ["..aAAAAa.", ".PpcCCCd.", ".PpcCCCd.", ".PpcCCcS.", "..cCGCCc."],
-  breath: ["..aAAAAa.", ".PpcCCCd.", ".PpcCCcS.", "..cCGCCc."],
-  fwd:    ["..aAAAAa.", ".PpcCCCd.", ".PpcCCCd.", ".PpcCCCcS", "..cCGCCc."],
-  back:   ["..aAAAAa.", ".PpcCCCd.", ".PpcCCCd.", ".PpcSCCd.", "..cCGCCc."],
-  bal:    ["..aAAAAa.", "SPpcCCCd.", ".PpcCCCdS", ".PpcCCCd.", "..cCGCCc."],
+  stand:  ["..hhhAA..", "...hcCCd.", "....cCCd.", "....cGGS.", "....cCCd.", "...cCCCCd"],
+  breath: ["..hhhAA..", "...hcCCd.", "....cGGS.", "....cCCd.", "...cCCCCd"],
+  fwd:    ["..hhhAA..", "...hcCCd.", "....cCCdd", "....cGGcS", "....cCCd.", "...cCCCCd"],
+  back:   ["..hhhAA..", "...hcCCd.", "...dcCCc.", "...SGGCc.", "....cCCd.", "...cCCCCd"],
+  bal:    ["..hhhAA..", "..ShcCCdS", "....cCCd.", "....cGGc.", "....cCCd.", "...cCCCCd"],
 };
 const LEGS = {
-  stand: ["...LLLL..", "...L..L..", "..Bb.Bbb."],
-  w1:    ["...LLLL..", "..L...L..", ".Bb...Bbb"],
-  w2:    ["...LLLL..", "...L.L...", "..Bb.Bbb."],
-  w3:    ["...LLL...", "....LL...", "...BBbb.."],
-  w4:    ["...LLLL..", "..L....L.", ".Bb....Bb"],
-  wide:  ["...LLLL..", "..L...L..", ".Bb...Bb."],
+  stand: ["....L.L..", "...bB.bB."],
+  w1:    ["...L...L.", "..bB...bB"],
+  w2:    ["....L.L..", "...bB.bB."],
+  w3:    [".....LL..", "....bBB.."],
+  w4:    ["....L..L.", "...bB..bB"],
+  wide:  ["...L...L.", "..bB...bB"],
 };
-const BODY_SQUAT = ["..aAAAAa.", ".PpcCCCd.", ".PpcCCcS.", "..LLLLLL.", ".Bb...Bbb"];
-const BODY_SIT   = ["..aAAAAa.", ".PpcCCCd.", ".PpcCCcS.", ".pLLLLLBb"];
-const BODY_TUCK  = ["..aAAAAa.", ".PpcCCLLS", ".PpcLLLBb", "...Bb...."];
-const BODY_FLOAT = ["..aAAAAa.", "SPpcCCCd.", ".PpcCCCdS", "..cCGCCc.", "...L..L..", "..b....b."];
+const BODY_SQUAT = ["..hhhAA..", "...hcCCdS", "...cCGGCd", "..cCCCCCd", "...bB.bB."];
+const BODY_SIT   = ["..hhhAA..", "...hcCCd.", "...hcGGdS", "..cCCLLbB"];
+const BODY_TUCK  = ["..hhhAA.S", "...hcCLL.", "...cCLLbB", "....bB..."];
+const BODY_FLOAT = ["..hhhAA..", "..ShcCCdS", "....cGGd.", "...cCCCCd", "....L.L..", "...b...b."];
 const WALK = [["fwd", "w1"], ["fwd", "w2"], ["stand", "w3"], ["back", "w4"], ["back", "w2"], ["stand", "w3"]];
 
 function frame(head, body) { return [...HEAD[head], ...body]; }
@@ -326,12 +325,12 @@ function stepChains(dt, g, mag, rows) {
   // leichter Luftzug in der Nische
   const wind = (Math.sin(t * 0.7) * 0.6 + Math.sin(t * 1.9) * 0.25) * -fig.face;
   const wx = wind * Math.cos(fig.psi), wy = -wind * Math.sin(fig.psi);
-  const [hx, hy] = toWorld(1, 2, h);
+  const [hx, hy] = toWorld(2, 8, h);
   const [d1x, d1y] = drift(0);
-  verletChain(hair, 5, hx, hy, weight ? g.gx * 16 + wx * 2 : d1x, weight ? g.gy * 16 + wy * 2 : d1y, dt, 0.9, 0.9);
-  const [sx, sy] = toWorld(2, 7, h);
+  verletChain(hair, 4, hx, hy, weight ? g.gx * 16 + wx * 2 : d1x, weight ? g.gy * 16 + wy * 2 : d1y, dt, 0.9, 0.9);
+  const [sx, sy] = toWorld(5, 7, h);
   const [d2x, d2y] = drift(2);
-  verletChain(scarf, 7, sx, sy, weight ? g.gx * 13 + wx * 4 : d2x, weight ? g.gy * 13 + wy * 4 : d2y, dt, 0.92, 1);
+  verletChain(scarf, 6, sx, sy, weight ? g.gx * 13 + wx * 4 : d2x, weight ? g.gy * 13 + wy * 4 : d2y, dt, 0.92, 1);
   // Laterne: Pendel an der Hand
   const [hxs, hys] = handOf(rows);
   const [ax, ay] = toWorld(hxs, hys, h);
@@ -371,7 +370,7 @@ const SAMPLES = [[0.5, 0.5], [0.22, 0.22], [0.78, 0.22], [0.22, 0.78], [0.78, 0.
 function drawFigure(rows) {
   const h = rows.length, c = Math.cos(fig.psi), s = Math.sin(fig.psi);
   const crisp = Math.abs(Math.sin(fig.psi * 2)) < 1e-6;
-  for (let y = Math.floor(fig.y - 12); y <= fig.y + 12; y++) for (let x = Math.floor(fig.x - 12); x <= fig.x + 12; x++) {
+  for (let y = Math.floor(fig.y - 17); y <= fig.y + 17; y++) for (let x = Math.floor(fig.x - 17); x <= fig.x + 17; x++) {
     const hits = {};
     let center = null, best = null;
     for (let k = 0; k < (crisp ? 1 : SAMPLES.length); k++) {
@@ -405,7 +404,7 @@ function render() {
   }
   for (const f of flakes) put(f.x, f.y, FLAKE, f.a);
   // hinter der Figur: Pferdeschwanz und Schalende
-  for (let i = hair.length - 1; i >= 1; i--) put(hair[i].x, hair[i].y, i > 2 ? PAL.h : PAL.H);
+  for (let i = hair.length - 1; i >= 1; i--) put(hair[i].x, hair[i].y, i > 1 ? PAL.h : PAL.H);
   for (let i = scarf.length - 1; i >= 1; i--) put(scarf[i].x, scarf[i].y, i % 3 === 2 ? PAL.a : PAL.A);
   drawFigure(currentFrame());
   // Laterne vor der Figur: Bügel und Glas
