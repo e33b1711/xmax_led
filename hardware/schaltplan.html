@@ -63,7 +63,7 @@ svg .note5 { fill: var(--v5); }
 <main>
   <header>
     <h1>Sanduhr Schaltplan</h1>
-    <p class="lead">ESP32 mit zwei 16×16-WS2812B-Panels, Pegelwandler, ICM-20948 und zwei Touch-Tasten. Die Pins stimmen mit <code>firmware/src/config.h</code> überein. Gestrichelt gezeichnete Teile (Sensor, Touch) kannst du später ergänzen.</p>
+    <p class="lead">ESP32 mit zwei 16×16-WS2812B-Panels, Pegelwandler, Lagesensor (BMI160 oder ICM-20948) und zwei Touch-Tasten. Die Pins stimmen mit <code>firmware/src/config.h</code> überein. Gestrichelt gezeichnete Teile (Sensor, Touch) kannst du später ergänzen.</p>
   </header>
 
   <div class="sheet">
@@ -205,8 +205,8 @@ svg .note5 { fill: var(--v5); }
     <text class="t-pin" x="478" y="474">3V3</text>
     <text class="t-pin" x="478" y="504">SDA</text>
     <text class="t-pin" x="478" y="529">SCL</text>
-    <text class="t-title" x="568" y="494" text-anchor="middle">ICM-20948</text>
-    <text class="t-sub" x="568" y="510" text-anchor="middle">Lagesensor</text>
+    <text class="t-title" x="568" y="494" text-anchor="middle">BMI160</text>
+    <text class="t-sub" x="568" y="510" text-anchor="middle">CS→3V3, SAO→GND</text>
     <path class="wg" d="M590 545 V560"/><use href="#gnd" x="590" y="560"/>
   </svg>
   </div>
@@ -233,6 +233,18 @@ svg .note5 { fill: var(--v5); }
         <tr><td>4, 10, 13</td><td>+5 V (übrige Puffer aus)</td></tr>
         <tr><td>5, 9, 12</td><td>GND (übrige Eingänge nicht offen lassen)</td></tr>
         <tr><td>6, 8, 11</td><td>frei</td></tr>
+      </table>
+    </section>
+    <section>
+      <h2>Lagesensor BMI160 (Hailege)</h2>
+      <table>
+        <tr><th>Pin</th><th>Anschluss</th></tr>
+        <tr><td>3V3</td><td>3V3 vom ESP (VIN dann frei lassen)</td></tr>
+        <tr><td>GND</td><td>Masse</td></tr>
+        <tr><td>SDA</td><td>GPIO21</td></tr>
+        <tr><td>SCL</td><td>GPIO22</td></tr>
+        <tr><td>CS</td><td>3V3 (I²C-Betrieb)</td></tr>
+        <tr><td>SAO / SDO</td><td>GND (Adresse 0x68; an 3V3 wäre es 0x69, geht auch)</td></tr>
       </table>
     </section>
     <section>

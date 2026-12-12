@@ -1,5 +1,5 @@
 #pragma once
-// Lagesensor ICM-20948: Schwerkraft in Matrix-Richtung, Bewegungserkennung.
+// Lagesensor BMI160 oder ICM-20948 (wird automatisch erkannt): Schwerkraft in Matrix-Richtung, Bewegungserkennung.
 #include <Arduino.h>
 
 namespace Imu {

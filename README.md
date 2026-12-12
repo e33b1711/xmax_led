@@ -100,9 +100,10 @@ Schaltplan: `hardware/schaltplan.html` (online: https://claude.ai/artifact/3Tvs9
   74AHCT125. Strom an beiden Panels einspeisen, Kabel ≥ 1,5 mm², Sicherung 5 A, 1000 µF am Eingang.
 - **Netzteil:** geschlossenes 5-V-Steckernetzteil 6–8 A mit Hohlstecker (CE). Kein offenes 230-V-Netzteil
   im Geschenk. Die Firmware begrenzt die LEDs auf 3,5 A (`LED_MAX_MA`), die Sanduhr braucht meist 1–2 A.
-- **Lagesensor:** ICM-20948 (9-DoF: Beschleunigung, Gyroskop, Kompass), I²C an GPIO21 (SDA) / 22 (SCL),
-  3,3 V, Adresse 0x68 oder 0x69 wird erkannt. Fest mit dem Rahmen verbinden; Kompass mit Abstand zu den
-  Stromleitungen.
+- **Lagesensor:** BMI160 (z. B. Hailege-Platine) oder ICM-20948, wird automatisch erkannt. I²C an GPIO21 (SDA) /
+  22 (SCL), 3,3 V, Adresse 0x68 oder 0x69 wird erkannt. Fest mit dem Rahmen verbinden.
+  BMI160-Platine: `3V3`→3V3 (oder `VIN`→3V3, nicht beide), `GND`→GND, `SDA`→GPIO21, `SCL`→GPIO22,
+  `CS`→3V3 (sonst kann der Chip in den SPI-Modus fallen), `SAO`/`SDO`→GND (Adresse 0x68).
 - **Touch:** Kupferfläche an GPIO4 (A) und GPIO13 (B); frei für mehr: GPIO14, 27 (32/33 ohne Poti).
   Nicht GPIO0 und GPIO12. Funktioniert durch wenige mm Holz/Acryl bei ~2×2 cm Fläche.
 - **ADC** (falls Potis): mit WLAN nur GPIO32–36, 39; Poti an 3,3 V.

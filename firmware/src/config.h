@@ -31,7 +31,7 @@
 // Obergrenze der Helligkeit (0-255), unabhängig von der Stufe des Nutzers
 #define BRIGHT_MAX 160
 
-// ---------- Beschleunigungssensor ICM-20948 (I2C) ----------
+// ---------- Beschleunigungssensor BMI160 oder ICM-20948 (I2C, automatisch erkannt) ----------
 #define I2C_SDA 21
 #define I2C_SCL 22
 // Welche Sensorachse zeigt in Matrix-Richtung +x (nach rechts) bzw. +y (nach unten)?
