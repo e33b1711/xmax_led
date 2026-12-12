@@ -18,7 +18,7 @@ h1{font:600 clamp(30px,4.4vw,46px)/1.05 "IBM Plex Sans Condensed",system-ui,sans
 header p{margin:10px 0 0;color:var(--muted);max-width:68ch}
 .main{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:22px;align-items:start}
 @media(max-width:860px){.main{grid-template-columns:minmax(0,1fr)}}
-#stage{position:relative;width:100%;height:min(78vh,760px);min-height:420px;touch-action:none;cursor:grab;border-radius:10px;background:#070909;overflow:hidden;border:1px solid var(--line)}
+#stage{position:relative;width:100%;height:min(78vh,760px);min-height:420px;touch-action:none;cursor:grab;border-radius:10px;background:#2a2d2e;overflow:hidden;border:1px solid var(--line)}
 #stage.drag{cursor:grabbing}
 #board{position:absolute;left:50%;top:50%;transform-origin:50% 50%}
 .count{position:absolute;left:14px;top:12px;color:var(--muted);font-size:14px;pointer-events:none}
@@ -74,6 +74,8 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--warm);outline-o
         <input id="field" type="range" min="0" max="2" step="1" value="2">
         <label for="glow">Nachleuchten <output id="glow-out">kurz</output></label>
         <input id="glow" type="range" min="0" max="2" step="1" value="0">
+        <label for="room">Raumlicht auf dem weißen Schirm <output id="room-out">55 %</output></label>
+        <input id="room" type="range" min="0" max="100" step="5" value="55">
         <label for="bright">Helligkeit <output id="bright-out">80 %</output></label>
         <input id="bright" type="range" min="20" max="100" step="5" value="80">
       </div>
@@ -241,19 +243,30 @@ function layout() {
   cv.style.marginLeft = -bw / 2 + "px"; cv.style.marginTop = -bh / 2 + "px";
 }
 const lum = (v) => Math.round(255 * Math.pow(Math.min(1, v / 255 * bright), 1 / 1.8));
+// Weißer Schirm über den LEDs: er ist im Raumlicht hell, das Licht der LEDs verläuft weich darin
+let room = 0.55;
 function draw() {
   const bw = MW * pitch + 2 * pad, bh = MH * pitch + 2 * pad;
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  ctx.fillStyle = "#040505"; ctx.fillRect(0, 0, bw, bh);
-  const rr = pitch * 0.42, rg = pitch * 0.72;
+  ctx.globalCompositeOperation = "source-over";
+  const amb = Math.round(16 + 214 * room);
+  ctx.fillStyle = "#1a1a1a"; ctx.fillRect(0, 0, bw, bh);
+  ctx.fillStyle = `rgb(${amb},${amb},${Math.round(amb * 0.985)})`;
+  ctx.fillRect(pad * 0.5, pad * 0.5, bw - pad, bh - pad);
+  ctx.globalCompositeOperation = "lighter";
+  const R = pitch * 0.95;
   for (let y = 0; y < MH; y++) for (let x = 0; x < MW; x++) {
-    const i = (y * MW + x) * 3, cx = pad + (x + 0.5) * pitch, cy = pad + (y + 0.5) * pitch;
-    ctx.fillStyle = "#0a0c0c"; ctx.fillRect(cx - pitch * 0.44, cy - pitch * 0.44, pitch * 0.88, pitch * 0.88);
+    const i = (y * MW + x) * 3;
     if (led[i] + led[i + 1] + led[i + 2] < 3) continue;
-    const R = lum(led[i]), G = lum(led[i + 1]), Bc = lum(led[i + 2]);
-    ctx.fillStyle = `rgba(${R},${G},${Bc},0.2)`; ctx.beginPath(); ctx.arc(cx, cy, rg, 0, 6.2832); ctx.fill();
-    ctx.fillStyle = `rgb(${R},${G},${Bc})`; ctx.fillRect(cx - rr, cy - rr, rr * 2, rr * 2);
+    const cx = pad + (x + 0.5) * pitch, cy = pad + (y + 0.5) * pitch;
+    const r = lum(led[i]), g = lum(led[i + 1]), b = lum(led[i + 2]);
+    const grd = ctx.createRadialGradient(cx, cy, 0, cx, cy, R);
+    grd.addColorStop(0, `rgba(${r},${g},${b},0.95)`);
+    grd.addColorStop(0.45, `rgba(${r},${g},${b},0.55)`);
+    grd.addColorStop(1, `rgba(${r},${g},${b},0)`);
+    ctx.fillStyle = grd; ctx.fillRect(cx - R, cy - R, R * 2, R * 2);
   }
+  ctx.globalCompositeOperation = "source-over";
 }
 
 // ---------- Bedienung ----------
@@ -274,6 +287,7 @@ $("flat").oninput = (e) => { flat = +e.target.value; $("flat-out").textContent =
 $("rate").oninput = (e) => { rate = +e.target.value; $("rate-out").textContent = rate.toFixed(1).replace(".", ",") + " je s"; };
 $("field").oninput = (e) => { field = +e.target.value; $("field-out").textContent = LEVEL[field]; };
 $("glow").oninput = (e) => { glowIdx = +e.target.value; $("glow-out").textContent = GLOW[glowIdx]; };
+$("room").oninput = (e) => { room = +e.target.value / 100; $("room-out").textContent = e.target.value + " %"; };
 $("bright").oninput = (e) => { bright = +e.target.value / 100; $("bright-out").textContent = e.target.value + " %"; };
 $("spin").onclick = () => { turnTo = null; setSpin(!spin); };
 $("upright").onclick = () => { setSpin(false); turnTo = 0; };
