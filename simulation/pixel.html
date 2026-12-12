@@ -96,7 +96,8 @@ const MW = 16, MH = 32, FW = 9;
 // ---------- Farben (gedeckt, warmes Licht der Laterne kommt dazu) ----------
 const PAL = {
   h: [46, 20, 14], H: [92, 44, 28], j: [150, 84, 50],         // Haar (kastanienbraun): Schatten, Grund, Glanz
-  s: [165, 110, 98], S: [226, 172, 142], r: [205, 115, 112],   // Haut: Schatten, Grund, Wange
+  s: [170, 112, 98], S: [230, 178, 148], r: [228, 140, 128],   // Haut: Schatten, Grund, Wange
+  m: [196, 78, 92],                                            // Lippen
   K: [70, 32, 30],                                             // Auge: weiches Dunkelbraun statt Loch
   c: [70, 24, 46], C: [122, 48, 76], d: [166, 88, 112],        // Mantel (weinrot): Schatten, Grund, Licht
   a: [160, 120, 64], A: [224, 186, 120],                       // Schal (hell, golden)
@@ -110,31 +111,33 @@ const WARM = [255, 168, 72], CORE = [255, 222, 150], CAP = [86, 76, 66];
 
 // ---------- Figur: Teile (9 breit, Blick nach rechts) ----------
 const HEAD = {
-  side:  ["....hhh..", "...hHjHh.", "..hHjHHHh", "..hHHSSSh", "..hHHSKS.", "..hHHSrS.", "..hHhhsS."],
-  blink: ["....hhh..", "...hHjHh.", "..hHjHHHh", "..hHHSSSh", "..hHHSsS.", "..hHHSrS.", "..hHhhsS."],
-  up:    ["....hhh..", "...hHjHh.", "..hHjHHHh", "..hHHSKSh", "..hHHSSS.", "..hHHSrS.", "..hHhhsS."],
-  shut:  ["....hhh..", "...hHjHh.", "..hHjHHHh", "..hHHSSSh", "..hHHssS.", "..hHHSrS.", "..hHhhsS."],
-  front: ["...hhhh..", "..hHjjHh.", ".hHjHHHHh", ".hHSSSHh.", ".hSKSKSh.", ".hSrSrSh.", ".hhsSshh."],
+  side:  ["....hhh..", "...hHjHh.", "..hHjHHHh", "..hHhSSSh", "..hHhSKS.", "..hHhSSm.", "..hHh.s.."],
+  blink: ["....hhh..", "...hHjHh.", "..hHjHHHh", "..hHhSSSh", "..hHhSsS.", "..hHhSSm.", "..hHh.s.."],
+  up:    ["....hhh..", "...hHjHh.", "..hHjHHHh", "..hHhSKSh", "..hHhSSS.", "..hHhSSm.", "..hHh.s.."],
+  shut:  ["....hhh..", "...hHjHh.", "..hHjHHHh", "..hHhSSSh", "..hHhssS.", "..hHhSSm.", "..hHh.s.."],
+  front: ["...hhhh..", "..hHjjHh.", ".hHjHHHHh", ".hHSSSHh.", ".hSKSKSh.", ".hhSmShh.", ".hh.s.hh."],
 };
+// schmale Schultern, Taille aus 2 Pixeln, etwas Hüfte, ausgestellter Saum; Arme 1 Pixel dünn
 const TORSO = {
-  stand:  ["..hhhAA..", "...hcCCd.", "....cCCd.", "....cGGS.", "....cCCd.", "...cCCCCd"],
-  breath: ["..hhhAA..", "...hcCCd.", "....cGGS.", "....cCCd.", "...cCCCCd"],
-  fwd:    ["..hhhAA..", "...hcCCd.", "....cCCdd", "....cGGcS", "....cCCd.", "...cCCCCd"],
-  back:   ["..hhhAA..", "...hcCCd.", "...dcCCc.", "...SGGCc.", "....cCCd.", "...cCCCCd"],
-  bal:    ["..hhhAA..", "..ShcCCdS", "....cCCd.", "....cGGc.", "....cCCd.", "...cCCCCd"],
+  stand:  ["..hHhcAA.", "...hhcCd.", "...h.cGd.", "....cCCS.", "...cCCCd.", "...cCCCCd"],
+  breath: ["..hHhcAA.", "...h.cGd.", "....cCCS.", "...cCCCd.", "...cCCCCd"],
+  fwd:    ["..hHhcAA.", "...hhcCd.", "...h.cGCd", "....cCC.S", "...cCCCd.", "...cCCCCd"],
+  back:   ["..hHhcAA.", "...hhcCd.", "...hdcGc.", "...ScCCc.", "...cCCCd.", "...cCCCCd"],
+  bal:    ["..hHhcAA.", "..ShhcCdS", "...h.cGc.", "....cCCc.", "...cCCCd.", "...cCCCCd"],
 };
+// ein Fuß im Profil (1 Pixel), der vordere 2 Pixel
 const LEGS = {
-  stand: ["....L.L..", "...bB.bB."],
-  w1:    ["...L...L.", "..bB...bB"],
-  w2:    ["....L.L..", "...bB.bB."],
-  w3:    [".....LL..", "....bBB.."],
-  w4:    ["....L..L.", "...bB..bB"],
-  wide:  ["...L...L.", "..bB...bB"],
+  stand: ["....L.L..", "....b.bb."],
+  w1:    ["...L...L.", "..b....bb"],
+  w2:    ["....L.L..", "....b.bb."],
+  w3:    [".....L...", ".....bb.."],
+  w4:    ["....L..L.", "...b...bb"],
+  wide:  ["...L...L.", "..b....bb"],
 };
-const BODY_SQUAT = ["..hhhAA..", "...hcCCdS", "...cCGGCd", "..cCCCCCd", "...bB.bB."];
-const BODY_SIT   = ["..hhhAA..", "...hcCCd.", "...hcGGdS", "..cCCLLbB"];
-const BODY_TUCK  = ["..hhhAA.S", "...hcCLL.", "...cCLLbB", "....bB..."];
-const BODY_FLOAT = ["..hhhAA..", "..ShcCCdS", "....cGGd.", "...cCCCCd", "....L.L..", "...b...b."];
+const BODY_SQUAT = ["..hHhcAA.", "...hhcCdS", "...cCGCCd", "..cCCCCCd", "...b..bb."];
+const BODY_SIT   = ["..hHhcAA.", "...hhcCd.", "...hcGGdS", "..cCCLLbb"];
+const BODY_TUCK  = ["..hHhcAAS", "...hcCLL.", "...cCLLbb", "....b...."];
+const BODY_FLOAT = ["..hHhcAA.", "..ShhcCdS", "...h.cGd.", "...cCCCCd", "....L.L..", "...b...b."];
 const WALK = [["fwd", "w1"], ["fwd", "w2"], ["stand", "w3"], ["back", "w4"], ["back", "w2"], ["stand", "w3"]];
 
 function frame(head, body) { return [...HEAD[head], ...body]; }
@@ -326,12 +329,12 @@ function stepChains(dt, g, mag, rows) {
   // leichter Luftzug in der Nische
   const wind = (Math.sin(t * 0.7) * 0.6 + Math.sin(t * 1.9) * 0.25) * -fig.face;
   const wx = wind * Math.cos(fig.psi), wy = -wind * Math.sin(fig.psi);
-  const [hx, hy] = toWorld(2, 8, h);
+  const [hx, hy] = toWorld(3, 9, h);
   const [d1x, d1y] = drift(0);
   verletChain(hair, 4, hx, hy, weight ? g.gx * 16 + wx * 2 : d1x, weight ? g.gy * 16 + wy * 2 : d1y, dt, 0.9, 0.9);
-  const [sx, sy] = toWorld(5, 7, h);
+  const [sx, sy] = toWorld(6, 7, h);
   const [d2x, d2y] = drift(2);
-  verletChain(scarf, 6, sx, sy, weight ? g.gx * 13 + wx * 4 : d2x, weight ? g.gy * 13 + wy * 4 : d2y, dt, 0.92, 1);
+  verletChain(scarf, 5, sx, sy, weight ? g.gx * 13 + wx * 4 : d2x, weight ? g.gy * 13 + wy * 4 : d2y, dt, 0.92, 1);
   // Laterne: Pendel an der Hand
   const [hxs, hys] = handOf(rows);
   const [ax, ay] = toWorld(hxs, hys, h);
