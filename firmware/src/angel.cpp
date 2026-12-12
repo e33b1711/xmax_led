@@ -57,7 +57,8 @@ static CRGB pal(char ch) {
   }
   return CRGB::Black;
 }
-static const CRGB SKY_TOP(1, 3, 10), SKY_BOT(4, 8, 20), STAR(34, 40, 66), GOLD(255, 200, 80);
+// einheitlicher Nachthimmel: ein Verlauf zerfällt bei so dunklen Werten auf den LEDs in Stufen
+static const CRGB SKY(2, 5, 14), STAR(34, 40, 66), GOLD(255, 200, 80);
 
 static char grid[AH][AW];
 static void compose(int wing, int eyes) {
@@ -229,11 +230,7 @@ static void glow(float gx, float gy, float R, float I, const CRGB &col) {
 
 void render() {
   // Himmel und Sterne
-  for (int y = 0; y < H; y++) {
-    float k = y / (float)(H - 1);
-    CRGB c(SKY_TOP.r + (SKY_BOT.r - SKY_TOP.r) * k, SKY_TOP.g + (SKY_BOT.g - SKY_TOP.g) * k, SKY_TOP.b + (SKY_BOT.b - SKY_TOP.b) * k);
-    for (int x = 0; x < W; x++) buf[y * W + x] = c;
-  }
+  for (int i = 0; i < W * H; i++) buf[i] = SKY;
   for (auto &s : stars)
     if (s.y < H) blendPx(s.x, s.y, STAR, 0.35f + 0.65f * fabsf(sinf(t * s.f + s.p)));
   for (int i = 0; i < nDust; i++)
