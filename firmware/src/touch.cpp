@@ -7,14 +7,22 @@ static const int PINS[4] = {TOUCH_A, TOUCH_B, TOUCH_C, TOUCH_D};
 static float base[4];
 static bool held[4];
 static uint32_t since[4];
+static uint32_t relSince[4];          // seit wann der Wert über der Loslass-Schwelle liegt (0 = nicht)
+static uint8_t pressCnt[4];           // wie viele Messungen in Folge unter der Druck-Schwelle
 static bool longFired = false;
 static const uint32_t LONG_MS = 5000;
+// Ein einzelner Ausreißer darf einen gehaltenen Druck nicht beenden - sonst beginnt die 5-s-Zeit
+// immer wieder von vorn (passiert vor allem an USB ohne Erdung, da schwankt der Messwert stärker).
+static const uint32_t RELEASE_MS = 150;
+static const uint8_t PRESS_COUNT = 2;
 
 static uint16_t readPin(int p) { return p < 0 ? 0 : touchRead(p); }
 
 void begin() {
   for (int i = 0; i < 4; i++) {
     held[i] = false;
+    relSince[i] = 0;
+    pressCnt[i] = 0;
     if (PINS[i] < 0) continue;
     uint32_t sum = 0;
     for (int k = 0; k < 16; k++) { sum += readPin(PINS[i]); delay(5); }
@@ -31,8 +39,15 @@ Event update() {
     if (PINS[i] < 0) continue;
     float v = readPin(PINS[i]);
     // Berührung senkt den Messwert deutlich (ESP32). Mit Abstand zum Grundwert entprellen.
-    if (!held[i] && v < base[i] * 0.70f) { held[i] = true; since[i] = now; }
-    else if (held[i] && v > base[i] * 0.85f) held[i] = false;
+    if (!held[i]) {
+      pressCnt[i] = v < base[i] * 0.70f ? pressCnt[i] + 1 : 0;
+      if (pressCnt[i] >= PRESS_COUNT) { held[i] = true; since[i] = now; relSince[i] = 0; pressCnt[i] = 0; }
+    } else if (v > base[i] * 0.85f) {
+      if (!relSince[i]) relSince[i] = now | 1;
+      if (now - relSince[i] >= RELEASE_MS) { held[i] = false; relSince[i] = 0; }
+    } else {
+      relSince[i] = 0;
+    }
     // Grundwert langsam nachführen, solange nicht berührt (Temperatur, Feuchte)
     if (!held[i]) base[i] += 0.01f * (v - base[i]);
   }
