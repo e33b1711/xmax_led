@@ -98,7 +98,8 @@ Schaltplan: `hardware/schaltplan.html` (online: https://claude.ai/artifact/3Tvs9
 
 - **Matrix:** 2× 16×16 WS2812B übereinander, Daten an GPIO16 über 330–470 Ω, besser mit Pegelwandler
   74AHCT125. Strom an beiden Panels einspeisen, Kabel ≥ 1,5 mm², Sicherung T5A (träge), 1000 µF am Eingang.
-  10 kΩ von GPIO16/Eingang des 74AHCT125 nach GND, damit die Matrix beim Einstecken nicht voll weiß aufleuchtet.
+  10 kΩ nach GND, damit die Matrix beim Einstecken nicht voll weiß aufleuchtet: mit Pegelwandler an dessen
+  Eingang (Pin 2), ohne direkt an GPIO16 (ESP-Seite des 330–470-Ω-Widerstands, nicht an DIN).
 - **Netzteil:** geschlossenes 5-V-Steckernetzteil 6–8 A mit Hohlstecker (CE). Kein offenes 230-V-Netzteil
   im Geschenk. Die Firmware begrenzt die LEDs auf 3,5 A (`LED_MAX_MA`), die Sanduhr braucht meist 1–2 A.
 - **Lagesensor:** BMI160 (z. B. Hailege-Platine) oder ICM-20948, wird automatisch erkannt. I²C an GPIO21 (SDA) /
