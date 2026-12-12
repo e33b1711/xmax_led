@@ -95,16 +95,17 @@ const MW = 16, MH = 32, FW = 9;
 
 // ---------- Farben (gedeckt, warmes Licht der Laterne kommt dazu) ----------
 const PAL = {
-  h: [38, 24, 52], H: [70, 45, 92], j: [118, 84, 138],        // Haar: Schatten, Grund, Glanz
+  h: [46, 20, 14], H: [92, 44, 28], j: [150, 84, 50],         // Haar (kastanienbraun): Schatten, Grund, Glanz
   s: [165, 110, 98], S: [226, 172, 142], r: [205, 115, 112],   // Haut: Schatten, Grund, Wange
-  K: [14, 10, 22],                                             // Auge
+  K: [70, 32, 30],                                             // Auge: weiches Dunkelbraun statt Loch
   c: [70, 24, 46], C: [122, 48, 76], d: [166, 88, 112],        // Mantel (weinrot): Schatten, Grund, Licht
   a: [160, 120, 64], A: [224, 186, 120],                       // Schal (hell, golden)
   G: [60, 22, 38],                                             // Gürtel
   L: [48, 38, 62], B: [40, 26, 26], b: [92, 60, 48],           // Strümpfe, Stiefel dunkel/hell
 };
-const ROCK = [34, 32, 48], ROCK2 = [24, 22, 36], SNOW = [96, 100, 122], FLAKE = [70, 72, 92];
-const SKY_TOP = [4, 5, 16], SKY_BOT = [15, 9, 25], STAR = [42, 42, 66];
+// Hintergrund bewusst kühl (blaugrün) und dunkel, die Figur warm: so trennen sie sich
+const ROCK = [18, 28, 34], ROCK2 = [12, 20, 26], SNOW = [40, 54, 62], FLAKE = [36, 52, 62];
+const SKY_TOP = [1, 4, 8], SKY_BOT = [3, 10, 15], STAR = [26, 40, 52];
 const WARM = [255, 168, 72], CORE = [255, 222, 150], CAP = [86, 76, 66];
 
 // ---------- Figur: Teile (9 breit, Blick nach rechts) ----------
@@ -367,7 +368,8 @@ function put(x, y, c, a = 1) {
 }
 // Figur zeichnen: gedreht um den Fußpunkt, mit 5 Abtastpunkten je LED (sauberere Kanten)
 const SAMPLES = [[0.5, 0.5], [0.22, 0.22], [0.78, 0.22], [0.22, 0.78], [0.78, 0.78]];
-function drawFigure(rows) {
+function figurePixels(rows) {
+  const out = [];
   const h = rows.length, c = Math.cos(fig.psi), s = Math.sin(fig.psi);
   const crisp = Math.abs(Math.sin(fig.psi * 2)) < 1e-6;
   for (let y = Math.floor(fig.y - 17); y <= fig.y + 17; y++) for (let x = Math.floor(fig.x - 17); x <= fig.x + 17; x++) {
@@ -386,7 +388,20 @@ function drawFigure(rows) {
       if (!best || hits[ch] > hits[best]) best = ch;
     }
     if (!best) continue;
-    if (crisp || hits[best] >= 3 || (hits[best] >= 2 && center === best)) put(x, y, PAL[best]);
+    if (crisp || hits[best] >= 3 || (hits[best] >= 2 && center === best)) out.push([x, y, PAL[best]]);
+  }
+  return out;
+}
+// dunkler Saum um die Figur, damit sie sich vom Hintergrund abhebt
+function halo(px) {
+  const mask = new Set(px.map(([x, y]) => y * MW + x));
+  const done = new Set();
+  for (const [x, y] of px) for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+    const X = x + dx, Y = y + dy, k = Y * MW + X;
+    if (X < 0 || Y < 0 || X >= MW || Y >= MH || mask.has(k) || done.has(k)) continue;
+    done.add(k);
+    const f = dx && dy ? 0.55 : 0.35, i = k * 3;
+    for (let c = 0; c < 3; c++) led[i + c] *= f;
   }
 }
 function render() {
@@ -403,10 +418,12 @@ function render() {
     put(x, y, edge ? SNOW : ((x * 3 + y * 5) % 7 === 0 ? ROCK2 : ROCK));
   }
   for (const f of flakes) put(f.x, f.y, FLAKE, f.a);
-  // hinter der Figur: Pferdeschwanz und Schalende
+  const figPx = figurePixels(currentFrame());
+  halo(figPx);
+  // hinter der Figur: Haarspitzen und Schalende
   for (let i = hair.length - 1; i >= 1; i--) put(hair[i].x, hair[i].y, i > 1 ? PAL.h : PAL.H);
   for (let i = scarf.length - 1; i >= 1; i--) put(scarf[i].x, scarf[i].y, i % 3 === 2 ? PAL.a : PAL.A);
-  drawFigure(currentFrame());
+  for (const [x, y, c] of figPx) put(x, y, c);
   // Laterne vor der Figur: Bügel und Glas
   put((lamp.x + lamp.hx) / 2, (lamp.y + lamp.hy) / 2, CAP, 0.8);
   put(lamp.x, lamp.y, CORE);
@@ -513,7 +530,7 @@ ro.observe(stage);
 
 // ---------- Start ----------
 for (let i = 0; i < 9; i++) stars.push({ x: Math.floor(rnd(X0, X1)), y: Math.floor(rnd(Y0 + 1, Y1 - 16)), f: rnd(0.3, 1.1), p: rnd(0, 6) });
-for (let i = 0; i < 20; i++) flakes.push({ x: rnd(X0, X1), y: rnd(Y0, Y1), v: rnd(1.5, 3.2), w: rnd(0.5, 1.5), p: rnd(0, 6), a: rnd(0.35, 0.9) });
+for (let i = 0; i < 12; i++) flakes.push({ x: rnd(X0, X1), y: rnd(Y0, Y1), v: rnd(1.2, 2.6), w: rnd(0.5, 1.5), p: rnd(0, 6), a: rnd(0.3, 0.75) });
 sheet(); layout(); setTilt(0);
 const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 let last = performance.now(), shown = "";
