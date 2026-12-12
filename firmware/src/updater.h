@@ -11,6 +11,8 @@ void checkNow();             // Taste B lang: sofort suchen und ggf. installiere
 State state();
 float progress();            // 0..1 während DOWNLOADING
 const char *lastResult();
+const char *target();        // Version, die gerade geladen wird (leer, wenn keine)
+uint32_t runs();             // zählt abgeschlossene Prüfungen (um das Ergebnis einer Suche abzuwarten)
 }
 
 // Gesundheitsprüfung nach einem Update: erst wenn die neue Version eine Weile sauber läuft,

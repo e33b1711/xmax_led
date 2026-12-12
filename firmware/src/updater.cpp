@@ -24,6 +24,8 @@ static volatile State st = IDLE;
 static volatile float prog = 0;
 static volatile bool requested = false, installAnytime = false;
 static char result[96] = "noch nicht geprüft";
+static char targetVer[16] = "";
+static volatile uint32_t runCount = 0;
 static int lastNightDay = -1;
 static uint32_t lastTestCheck = 0;
 
@@ -105,6 +107,7 @@ static void run() {
     return;
   }
   Serial.printf("Update: %s -> %s (%d Bytes)\n", FW_VERSION, version.c_str(), size);
+  strlcpy(targetVer, version.c_str(), sizeof(targetVer));
 
   st = DOWNLOADING;
   mbedtls_md_context_t md;
@@ -210,6 +213,8 @@ static void task(void *) {
     if (requested) {
       requested = false;
       run();
+      targetVer[0] = 0;
+      runCount++;
     }
     vTaskDelay(pdMS_TO_TICKS(500));
   }
@@ -252,6 +257,8 @@ void loop() {
 State state() { return st; }
 float progress() { return prog; }
 const char *lastResult() { return result; }
+const char *target() { return targetVer; }
+uint32_t runs() { return runCount; }
 
 }  // namespace Updater
 

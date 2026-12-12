@@ -27,9 +27,13 @@
 #include "net.h"
 #include "updater.h"
 
-enum Overlay : uint8_t { OV_NONE, OV_BRIGHT, OV_DURATION, OV_SEARCH, OV_MODE };
+enum Overlay : uint8_t { OV_NONE, OV_BRIGHT, OV_DURATION, OV_SEARCH, OV_MODE, OV_VERSION };
 static Overlay overlay = OV_NONE;
-static uint32_t overlayUntil = 0, testUntil = 0;
+static uint32_t overlayUntil = 0, overlayStart = 0, testUntil = 0;
+static char overlayText[16] = "";
+static CRGB overlayColor;
+static bool waitManual = false;      // nach Taste B lang: Ergebnis der Suche anzeigen
+static uint32_t manualRuns = 0;
 static bool streamImu = false, streamTouch = false;
 static uint32_t simUs = 0;   // Rechenzeit der Simulation je Bild (geglättet), für den Status
 
@@ -65,7 +69,31 @@ static void changePose(int dAz, int dEl) {
 
 static void showOverlay(Overlay o, uint32_t ms) {
   overlay = o;
-  overlayUntil = millis() + ms;
+  overlayStart = millis();
+  overlayUntil = overlayStart + ms;
+}
+
+// Laufschrift aus Ziffern und Punkten (z. B. eine Versionsnummer), mittig in Zeile yTop
+static int textWidth(const char *s) {
+  int w = 0;
+  for (; *s; s++) w += (*s == '.') ? 2 : 4;
+  return w;
+}
+static void drawTicker(const char *s, int yTop, const CRGB &c, uint32_t sinceMs) {
+  int w = textWidth(s);
+  int x = MATRIX_W;                                    // von rechts herein
+  if (w <= MATRIX_W) x = (MATRIX_W - w + 1) / 2;       // passt: still und mittig
+  else x -= (int)((millis() - sinceMs) * 8 / 1000) % (w + MATRIX_W);
+  for (; *s; s++) {
+    if (*s == '.') { Leds::set(x, yTop + 4, c); x += 2; }
+    else { Leds::digit3x5(x, yTop, *s - '0', c); x += 4; }
+  }
+}
+static void showVersion(const char *v, const CRGB &c) {
+  strlcpy(overlayText, v, sizeof(overlayText));
+  overlayColor = c;
+  // so lange, dass die Laufschrift zweimal durchläuft
+  showOverlay(OV_VERSION, (uint32_t)(textWidth(v) + MATRIX_W) * 2 * 1000 / 8);
 }
 
 static void drawOverlay() {
@@ -80,6 +108,8 @@ static void drawOverlay() {
     Leds::barH(y0 + 4, f, CRGB(255, 200, 120));
   } else if (overlay == OV_DURATION) {
     Leds::number(settings.durationS() / 60, y0 + 1, CRGB(255, 150, 30));
+  } else if (overlay == OV_VERSION) {
+    drawTicker(overlayText, y0 + 1, overlayColor, overlayStart);
   } else if (overlay == OV_MODE) {
     Leds::number(settings.mode + 1, y0 + 1, CRGB(120, 200, 255));   // 1 Sanduhr, 2 Lavalampe, 3 Demo
   } else if (overlay == OV_SEARCH) {
@@ -110,6 +140,12 @@ static void drawUpdate() {
   int n = (int)(p * Leds::count());
   // füllt sich von unten wie Sand
   for (int i = 0; i < n; i++) Leds::set(i % MATRIX_W, Leds::height() - 1 - i / MATRIX_W, CRGB(10, 40, 90));
+  // welche Version gerade kommt, als Laufschrift
+  static uint32_t since = millis();
+  int y0 = Leds::height() / 2 - 4;
+  for (int y = y0; y < y0 + 7; y++)
+    for (int x = 0; x < MATRIX_W; x++) Leds::set(x, y, CRGB::Black);
+  drawTicker(Updater::target(), y0 + 1, CRGB(120, 220, 140), since);
 }
 
 static void printHelp() {
@@ -168,12 +204,14 @@ void setup() {
   pinMode(LED_PIN, OUTPUT);
   digitalWrite(LED_PIN, LOW);
   settings.load();
+  settings.mode = 2;   // nach dem Einschalten immer die Demo
   int h = settings.height;
   Leds::begin(h);
   Serial.begin(115200);
   delay(200);
   Serial.printf("\nLED-Sanduhr %s (%dx%d)\n", FW_VERSION, MATRIX_W, h);
   Health::begin();
+  if (Health::pending()) showVersion(FW_VERSION, CRGB(120, 220, 140));   // gerade aktualisiert: neue Version zeigen
   Imu::begin();
   Touch::begin();
   Sand::begin(h, 0.8f);
@@ -196,6 +234,13 @@ void loop() {
   Net::loop();
   Health::loop();
   Updater::loop();
+  // Suche per Taste B: Ergebnis zeigen. Aktuell -> eigene Version (grün), Fehler -> rot.
+  // Gibt es etwas Neues, übernimmt die Fortschrittsanzeige mit der neuen Versionsnummer.
+  if (waitManual && Updater::runs() != manualRuns) {
+    waitManual = false;
+    if (Updater::state() == Updater::FAILED) showVersion(FW_VERSION, CRGB(255, 60, 40));
+    else showVersion(FW_VERSION, CRGB(120, 220, 140));
+  }
   Imu::update();
 
   Touch::Event ev = Touch::update();
@@ -220,13 +265,15 @@ void loop() {
       settings.mode = (settings.mode + 1) % N_MODES;
       settings.save();
       demoIdx = 0;
-      demoSince = millis();
+      demoSince = now;   // dieselbe Uhr wie die Hauptschleife (sonst läuft die Differenz über)
       enterScene(scene());
       showOverlay(OV_MODE, 1500);
       Serial.printf("Betriebsart: %s\n", MODE_NAMES[settings.mode]);
       break;
     case Touch::B_LONG:
-      showOverlay(OV_SEARCH, 4000);
+      showOverlay(OV_SEARCH, 60000);   // bis das Ergebnis da ist
+      waitManual = true;
+      manualRuns = Updater::runs();
       Updater::checkNow();
       break;
     case Touch::AB_LONG:
@@ -258,7 +305,7 @@ void loop() {
       gx = Imu::gx();
       gy = Imu::gy();
     }
-    if (settings.mode == 2 && now - demoSince >= DEMO_MS) {
+    if (settings.mode == 2 && (int32_t)(now - demoSince) >= (int32_t)DEMO_MS) {
       demoSince = now;
       demoIdx = (demoIdx + 1) % sizeof(DEMO_SCENES);
       enterScene(scene());
