@@ -4,7 +4,7 @@
 //   Taste A kurz        Helligkeit (5 Stufen)
 //   Taste B kurz        Sanduhr: Laufzeit (1, 3, 5, 10, 15, 30 min), wird kurz als Zahl gezeigt
 //                       Lavalampe: Farbe (Lava, Grün, Blau, Pink, Lila)
-//   Taste A 5 s         Betriebsart wechseln: Sanduhr <-> Lavalampe
+//   Taste A 5 s         Betriebsart wechseln: Sanduhr -> Lavalampe -> Demo (alle 90 s abwechselnd)
 //   Taste B 5 s         jetzt nach Updates suchen
 //   A + B 5 s           WLAN einrichten (eigenes WLAN "Sanduhr-XXXX", Handy verbinden)
 //   Umdrehen            Sand läuft in die andere Richtung - wie bei einer echten Sanduhr
@@ -31,6 +31,22 @@ static Overlay overlay = OV_NONE;
 static uint32_t overlayUntil = 0, testUntil = 0;
 static bool streamImu = false, streamTouch = false;
 static uint32_t simUs = 0;   // Rechenzeit der Simulation je Bild (geglättet), für den Status
+
+// Betriebsarten: 0 Sanduhr, 1 Lavalampe, 2 Demo (wechselt alle DEMO_MS zwischen den Bildern)
+static const uint8_t N_MODES = 3;
+static const char *MODE_NAMES[N_MODES] = {"Sanduhr", "Lavalampe", "Demo"};
+static const uint32_t DEMO_MS = 90000;
+static const uint8_t DEMO_SCENES[] = {0, 1};   // Sanduhr, Lavalampe (8-Bit-Animation folgt)
+static uint8_t demoIdx = 0;
+static uint32_t demoSince = 0;
+
+// Was gerade gezeigt wird: in der Demo die aktuelle Szene, sonst die gewählte Betriebsart
+static uint8_t scene() { return settings.mode == 2 ? DEMO_SCENES[demoIdx] : settings.mode; }
+
+static void enterScene(uint8_t s) {
+  if (s == 0) Sand::refill();
+  if (s == 1) Lava::reset();
+}
 
 // Lage von Hand (ohne Sensor oder zum Testen): Azimut = Drehung in der Matrixebene
 // (0° aufrecht, 90° Schwerkraft nach rechts, 180° auf dem Kopf), Elevation = Neigung nach
@@ -94,7 +110,7 @@ static void drawUpdate() {
 
 static void printHelp() {
   Serial.println("Befehle: a Helligkeit, b Laufzeit (Lavalampe: Farbe), u Update suchen, w WLAN einrichten,\n"
-                 "         g Sanduhr/Lavalampe, r neu starten, t Testbild, i Sensorwerte, k Touch-Werte, s Status,\n"
+                 "         g Betriebsart (Sanduhr/Lavalampe/Demo), r neu starten, t Testbild, i Sensorwerte, k Touch-Werte, s Status,\n"
                  "         m Matrix 16/32, n WLAN-Netze, ? Hilfe\n"
                  "         , . Azimut -/+5°, - + Elevation -/+5°, 0 Lage wieder vom Sensor");
 }
@@ -134,7 +150,7 @@ static Touch::Event serialCommands() {
     }
     if (c == 's')
       Serial.printf("Version %s, %s, Matrix %dx%d, Kanal %s, WLAN %s, Zeit %s, Sensor %s, Update: %s, Körner %d, Probe %s, Rechenzeit %.1f ms/Bild, Heap frei %u\n", FW_VERSION,
-                    settings.mode ? "Lavalampe" : "Sanduhr", MATRIX_W, Leds::height(), settings.channel.c_str(), Net::status().c_str(),
+                    MODE_NAMES[settings.mode % N_MODES], MATRIX_W, Leds::height(), settings.channel.c_str(), Net::status().c_str(),
                     Net::timeValid() ? "ok" : "fehlt", Imu::ok() ? "ok" : "fehlt", Updater::lastResult(), Sand::count(),
                     Health::pending() ? "ja" : "nein", simUs / 1000.0f, ESP.getFreeHeap());
   }
@@ -185,7 +201,7 @@ void loop() {
       showOverlay(OV_BRIGHT, 1200);
       break;
     case Touch::B_SHORT:
-      if (settings.mode == 1) {
+      if (scene() == 1) {
         settings.lavaColor = (settings.lavaColor + 1) % Lava::N_COLORS;
         settings.save();
         break;
@@ -195,10 +211,12 @@ void loop() {
       showOverlay(OV_DURATION, 1500);
       break;
     case Touch::A_LONG:
-      settings.mode = settings.mode ? 0 : 1;
+      settings.mode = (settings.mode + 1) % N_MODES;
       settings.save();
-      if (settings.mode == 1) Lava::reset();
-      Serial.printf("Betriebsart: %s\n", settings.mode ? "Lavalampe" : "Sanduhr");
+      demoIdx = 0;
+      demoSince = millis();
+      enterScene(scene());
+      Serial.printf("Betriebsart: %s\n", MODE_NAMES[settings.mode]);
       break;
     case Touch::B_LONG:
       showOverlay(OV_SEARCH, 4000);
@@ -233,7 +251,12 @@ void loop() {
       gx = Imu::gx();
       gy = Imu::gy();
     }
-    if (settings.mode == 1) {
+    if (settings.mode == 2 && now - demoSince >= DEMO_MS) {
+      demoSince = now;
+      demoIdx = (demoIdx + 1) % sizeof(DEMO_SCENES);
+      enterScene(scene());
+    }
+    if (scene() == 1) {
       float spin = manualPose ? 0 : Imu::spin();
       uint32_t t0 = micros();
       Lava::step(gx, gy, spin, dt);

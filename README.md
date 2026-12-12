@@ -24,7 +24,7 @@ später per Update übers Internet, nachts automatisch.
 | Lavalampe | warme Blasen steigen auf, kühlen ab und sinken; unten liegt immer der Lavasee (Kippen verlegt ihn), Schütteln wirbelt, Drehen in der Ebene lässt die Blasen nachschwingen (Gyro) |
 | Taste A kurz | Helligkeit (5 Stufen) |
 | Taste B kurz | Sanduhr: Laufzeit 1 (Standard) / 3 / 5 / 10 / 15 / 30 min, wird kurz als Zahl gezeigt; Lavalampe: Farbe Lava / Grün / Blau / Pink / Lila |
-| Taste A 5 s | Betriebsart wechseln: Sanduhr ↔ Lavalampe (wird gespeichert) |
+| Taste A 5 s | Betriebsart wechseln: Sanduhr → Lavalampe → Demo (wird gespeichert); die Demo wechselt alle 90 s das Bild |
 | Taste B 5 s | jetzt nach Updates suchen |
 | A + B 5 s | WLAN einrichten: WLAN-Symbol blinkt, Handy mit „Sanduhr-XXXX“ verbinden, Netz wählen |
 
@@ -45,7 +45,7 @@ pio run -e prototyp16 -t upload -t monitor     # Prototyp mit einer 16×16
 ```
 
 Serielle Konsole (115200 Baud): `t` Testbild, `i` Sensorwerte, `k` Touch-Werte, `s` Status, `?` Hilfe,
-`m` Matrixhöhe 16/32 umschalten (wird im Gerät gespeichert), `g` Sanduhr ↔ Lavalampe, `r` neu starten, `n` sichtbare WLAN-Netze mit Pegel.
+`m` Matrixhöhe 16/32 umschalten (wird im Gerät gespeichert), `g` Betriebsart (Sanduhr → Lavalampe → Demo), `r` neu starten, `n` sichtbare WLAN-Netze mit Pegel.
 Lage von Hand (ohne Sensor): `,` / `.` Azimut −/+5° (Drehung in der Ebene, 180° = auf dem Kopf),
 `-` / `+` Elevation −/+5° (nach hinten kippen, 90° = flach), `0` Lage wieder vom Sensor.
 Die Tasten lassen sich dort ersetzen (Prototyp ohne Touch): `a` wie Taste A, `b` wie Taste B,
@@ -116,6 +116,7 @@ Schaltplan: `hardware/schaltplan.html` (online: https://claude.ai/artifact/3Tvs9
 | Datei | Inhalt | Link |
 |---|---|---|
 | `simulation/sanduhr.html` | 16×32: Sanduhr mit Laufzeit, Zeigeruhr (12 bleibt oben), springender Ball | https://claude.ai/artifact/NCaJZoKSqQvejgco5VA5sw |
+| `simulation/pixel.html` | 16×32: 8-Bit-Lauf (eigene Figur), dreht sich mit der Schwerkraft, quer als Seitenscroller | https://claude.ai/artifact/7kgqAt44FkA2DufTcBTCm1 |
 | `simulation/glas.html` | 8×32 als oben offenes Glas: Wasser kippen, ausgießen, nachfüllen | https://claude.ai/artifact/BgBgS6anMkW49H1yR6XqMF |
 
 Die Sand-Physik der Firmware (`firmware/src/sand.cpp`) ist aus `sanduhr.html` übertragen.

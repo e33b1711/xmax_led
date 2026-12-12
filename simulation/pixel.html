@@ -1,0 +1,454 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>8-Bit-Lauf auf 16×32</title>
+<meta name="claude:search" content="Simulation einer 16×32-LED-Matrix mit einem kleinen 8-Bit-Jump-and-Run: eine Pixelfigur läuft automatisch durch eine Nachtlandschaft, springt über Lücken und Glibber und sammelt Münzen. Man dreht die Matrix per Ziehen oder Regler; die Welt richtet sich nach der Schwerkraft aus, hochkant als hohe Landschaft, quer als Seitenscroller. Retro-Pixelgrafik als leuchtende LEDs in einem dunklen Gehäuse.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Rubik:wght@400;500;600&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#1b1530;--panel:#251d40;--line:#3a2f5e;--ink:#f3eefc;--muted:#b4a9d2;--accent:#ff5a4f;--sky:#8fd3ff;--coin:#ffd23f}
+:root[data-theme=light]{color-scheme:dark}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Rubik,system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:1240px;margin:0 auto;padding:22px 16px 30px;display:grid;gap:18px}
+h1{font:400 clamp(20px,3.4vw,32px)/1.25 "Press Start 2P",monospace;margin:0;color:var(--ink)}
+header p{margin:10px 0 0;color:var(--muted);max-width:68ch}
+.main{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:22px;align-items:start}
+@media(max-width:860px){.main{grid-template-columns:minmax(0,1fr)}}
+#stage{position:relative;width:100%;height:min(78vh,760px);min-height:420px;touch-action:none;cursor:grab;border-radius:10px;background:#120e22;overflow:hidden;border:1px solid var(--line)}
+#stage.drag{cursor:grabbing}
+#board{position:absolute;left:50%;top:50%;transform-origin:50% 50%}
+.hud{position:absolute;left:14px;top:12px;display:flex;gap:18px;pointer-events:none;font:400 13px/1.4 "Press Start 2P",monospace}
+.hud span{color:var(--coin)}
+.hud b{font-weight:400;color:var(--sky)}
+.grav{position:absolute;right:14px;bottom:12px;color:var(--muted);font-size:13px;display:flex;gap:6px;align-items:center;pointer-events:none}
+.hint{color:var(--muted);font-size:14px;margin-top:8px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px;display:grid;gap:18px}
+.group{display:grid;gap:8px}
+label,.lab{font-size:14px;color:var(--muted);display:flex;justify-content:space-between;gap:8px}
+output{color:var(--ink);font-variant-numeric:tabular-nums}
+input[type=range]{width:100%;accent-color:var(--accent);height:28px}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+button{flex:1 1 auto;min-height:44px;border:1px solid var(--line);background:#2f2552;color:var(--ink);font:500 15px Rubik,sans-serif;padding:8px 12px;border-radius:8px;cursor:pointer}
+button[aria-pressed=true]{border-color:var(--accent);color:#fff;background:#4a2440}
+button:focus-visible,input:focus-visible{outline:2px solid var(--sky);outline-offset:2px}
+.legend{display:grid;gap:8px;font-size:14px;color:var(--muted);border-top:1px solid var(--line);padding-top:14px}
+.legend div{display:flex;gap:10px;align-items:center}
+.legend canvas{flex:none;image-rendering:pixelated;width:30px;height:42px;background:#120e22;border-radius:4px}
+.foot{color:var(--muted);font-size:14px;max-width:75ch}
+@media(prefers-reduced-motion:reduce){#board{transition:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>8-Bit-Lauf auf 16×32</h1>
+    <p>Die Figur läuft von allein, springt über Lücken, Steinsäulen und Glibber und sammelt Münzen. Die Welt richtet sich nach der Schwerkraft: hochkant eine hohe Nachtlandschaft, quer gekippt ein breiter Seitenscroller.</p>
+  </header>
+  <div class="main">
+    <div>
+      <div id="stage" aria-label="LED-Matrix, zum Drehen ziehen">
+        <canvas id="board"></canvas>
+        <div class="hud"><span>● <b id="coins">0</b></span><span id="orient">hochkant</span></div>
+        <div class="grav"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M7 1v10M3 7l4 5 4-5" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>Schwerkraft</div>
+      </div>
+      <div class="hint">Am Bild ziehen dreht die Matrix. Leicht schräg: bergab schneller, bergauf langsamer. Ab etwa 55° dreht sich die Welt mit.</div>
+    </div>
+    <div class="panel">
+      <div class="group">
+        <label for="tilt">Drehung <output id="tilt-out">0°</output></label>
+        <input id="tilt" type="range" min="-180" max="180" step="1" value="0">
+        <div class="row"><button id="spin" aria-pressed="false">Langsam drehen</button><button id="upright">Aufrecht</button></div>
+      </div>
+      <div class="group">
+        <label for="flat">Nach hinten kippen <output id="flat-out">0°</output></label>
+        <input id="flat" type="range" min="0" max="90" step="1" value="0">
+        <div class="lab"><span>Flach gelegt wird die Figur fast schwerelos.</span></div>
+      </div>
+      <div class="group">
+        <div class="row"><button id="shake">Schütteln</button></div>
+      </div>
+      <div class="group">
+        <label for="bright">Helligkeit <output id="bright-out">80 %</output></label>
+        <input id="bright" type="range" min="20" max="100" step="5" value="80">
+      </div>
+      <div class="legend" id="legend"></div>
+    </div>
+  </div>
+  <p class="foot">Figur, Gegner und Landschaft sind eigene Entwürfe im 8-Bit-Stil. Jede LED ist ein Pixel; die Logik ist so geschrieben, dass sie sich direkt auf den ESP32 übertragen lässt.</p>
+</div>
+
+<script>
+{
+"use strict";
+// ---------- Matrix & Farben ----------
+const MW = 16, MH = 32;
+const PAL = {
+  H: [255, 110, 0],    // Helm
+  F: [255, 170, 110],  // Gesicht/Hände
+  k: [0, 0, 0],        // Auge (aus)
+  S: [0, 150, 210],    // Anzug
+  B: [120, 40, 10],    // Stiefel
+  P: [170, 40, 255],   // Glibber
+  w: [255, 255, 255],  // Glibber-Auge
+  Y: [255, 200, 0],    // Münze
+  y: [140, 90, 0],     // Münze, Rand
+};
+const GRASS = [40, 170, 20], DIRT = [90, 40, 8], DIRT2 = [60, 25, 5], STONE = [80, 80, 100], STONE2 = [50, 50, 70];
+const BRICK = [170, 60, 20], MORTAR = [70, 20, 5], CLOUD = [18, 22, 40], STAR = [70, 70, 110], MOON = [120, 120, 80];
+
+// Figuren (x nach rechts, y nach unten), Blick nach rechts
+const HERO = {
+  run1: [".HHH.", "HHHHH", ".FFkF", ".SSSF", "SSSS.", ".SS..", ".B.B."],
+  run2: [".HHH.", "HHHHH", ".FFkF", ".SSSF", "SSSS.", ".SS..", "B...B"],
+  jump: [".HHH.", "HHHHH", ".FFkF", "FSSS.", ".SSSF", "BS...", "...B."],
+};
+const SLIME = { a: [".PP.", "PwPw", "PPPP"], b: ["....", ".PP.", "PwwP"], flat: ["PPPP"] };
+
+// ---------- Zustand ----------
+let tilt = 0, flat = 0, spin = false, bright = 0.8;
+let orient = 0;            // 0 aufrecht, 1 Schwerkraft nach rechts, 2 Kopf, 3 nach links
+let VW = 16, VH = 32;      // Sicht in Weltrichtung
+let t = 0, coins = 0;
+const cols = new Map();    // Weltspalte -> {g: Bodenhöhe (0 = Lücke), p: Plattformhöhe, pl: Säule?}
+let genX = -40, genH = 3, genLeft = 0, genType = "flat";
+const coinsList = [], slimes = [], parts = [], clouds = [], stars = [];
+const hero = { x: 4, y: 3, vx: 0, vy: 0, ground: true, face: 1, blink: 0 };
+let camX = 0, shakeKick = 0;
+
+const rnd = (a, b) => a + Math.random() * (b - a);
+const irnd = (a, b) => Math.floor(rnd(a, b + 1));
+
+// ---------- Welt erzeugen (Spalte für Spalte) ----------
+function genColumn() {
+  if (genLeft <= 0) {
+    const r = Math.random();
+    const prev = genType;
+    if (prev !== "gap" && r < 0.18 && genX > 12) { genType = "gap"; genLeft = irnd(2, 3); }
+    else if (r < 0.36) { genType = "step"; genLeft = 1; }
+    else if (r < 0.50 && genX > 12) { genType = "pillar"; genLeft = 2; }
+    else if (r < 0.70) { genType = "plat"; genLeft = irnd(5, 7); }
+    else { genType = "flat"; genLeft = irnd(3, 6); }
+    if (genType === "step") genH = Math.max(2, Math.min(5, genH + (Math.random() < 0.5 ? -1 : 1)));
+    if (genType === "plat") genPlat = { at: genX + 1, len: irnd(3, 4), h: genH + irnd(4, 5) };
+    if (genType === "flat" && Math.random() < 0.55 && genX > 12) slimes.push({ x: genX + irnd(1, Math.max(1, genLeft - 2)) + 0.5, y: genH, vx: -1.2, vy: 0, dead: 0 });
+    if (genType === "gap") for (let k = 0; k < 3; k++) coinsList.push({ x: genX + k * 1.2 - 0.6, y: genH + 4 + (k === 1 ? 1 : 0), got: false });
+  }
+  const c = { g: genH, p: 0, pl: 0 };
+  if (genType === "gap") c.g = 0;
+  if (genType === "pillar") { c.g = genH + 3; c.pl = 1; }
+  if (genType === "plat" && genX >= genPlat.at && genX < genPlat.at + genPlat.len) {
+    c.p = genPlat.h;
+    if (Math.random() < 0.8) coinsList.push({ x: genX + 0.5, y: genPlat.h + 1.5, got: false });
+  }
+  cols.set(genX, c);
+  genX++; genLeft--;
+}
+let genPlat = { at: 0, len: 0, h: 0 };
+function col(x) { return cols.get(Math.floor(x)) || { g: 3, p: 0, pl: 0 }; }
+// fest: Boden (Zeilen 0..g-1 von unten) oder Plattform (eine Zeile auf Höhe p-1)
+function solid(x, y) {
+  const c = col(x), r = Math.floor(y);
+  if (r < 0) return false;
+  return r < c.g || (c.p > 0 && r === c.p - 1);
+}
+
+// ---------- Schwerkraft ----------
+function gravity() {
+  // Schwerkraft in Matrix-Richtung (wie der Sensor): x rechts, y unten; Betrag = Anteil in der Ebene
+  const th = tilt * Math.PI / 180, s = Math.cos(flat * Math.PI / 180);
+  return { gx: Math.sin(th) * s, gy: Math.cos(th) * s };
+}
+function updateOrient(g) {
+  const mag = Math.hypot(g.gx, g.gy);
+  if (mag < 0.25) return;                         // flach: Ausrichtung behalten
+  const th = Math.atan2(g.gx, g.gy) * 180 / Math.PI;  // 0 = unten, 90 = rechts
+  let d = ((th - orient * 90) % 360 + 540) % 360 - 180;
+  if (Math.abs(d) > 55) {
+    orient = ((Math.round(th / 90) % 4) + 4) % 4;
+    const nw = orient % 2 ? MH : MW, nh = orient % 2 ? MW : MH;
+    VW = nw; VH = nh;
+  }
+}
+// Sicht (vx rechts, vy unten) -> Matrix
+function toMatrix(vx, vy) {
+  switch (orient) {
+    case 0: return [vx, vy];
+    case 1: return [vy, MH - 1 - vx];
+    case 2: return [MW - 1 - vx, MH - 1 - vy];
+    default: return [MW - 1 - vy, vx];
+  }
+}
+
+// ---------- Spiel ----------
+const G = 60, RUN = 7, JUMP = 24;
+let gs = 1;   // Schwerkraft relativ zu aufrecht (flach gelegt fast 0)
+
+function heroThink() {
+  if (!hero.ground) return;
+  const front = hero.x + 2;
+  let need = false;
+  for (let d = 0; d <= 2.5; d += 0.5) {
+    const c = col(front + d);
+    if (c.g === 0 && d < 1.5) need = true;                 // Lücke vor den Füßen
+    if (c.g > Math.round(hero.y) && d < 1.5) need = true;  // Stufe/Säule
+  }
+  for (const s of slimes) if (!s.dead && s.x > hero.x && s.x - hero.x < 4) need = true;
+  // ab und zu auf eine Plattform mit Münzen
+  const ahead = col(front + 1);
+  if (ahead.p > hero.y + 2 && ahead.p < hero.y + 6 && Math.random() < 0.05) need = true;
+  if (need) jump(1);
+}
+function jump(f) { hero.vy = JUMP * f * Math.pow(gs, 0.35); hero.ground = false; }
+
+function moveEntity(e, dt, gv, w, h) {
+  // x
+  const nx = e.x + e.vx * dt;
+  let blocked = false;
+  for (let yy = e.y + 0.2; yy < e.y + h; yy += 0.9) if (solid(nx + Math.sign(e.vx) * w, yy)) blocked = true;
+  if (!blocked) e.x = nx; else e.vx = e.vx * 0.2;
+  // y
+  e.vy -= gv * dt;
+  e.vy = Math.max(e.vy, -40);
+  const ny = e.y + e.vy * dt;
+  e.ground = false;
+  if (e.vy <= 0) {
+    for (let xx = e.x - w + 0.2; xx <= e.x + w - 0.2; xx += 0.6)
+      if (solid(xx, ny)) { e.y = Math.floor(ny) + 1; e.vy = 0; e.ground = true; return blocked; }
+  } else {
+    for (let xx = e.x - w + 0.2; xx <= e.x + w - 0.2; xx += 0.6)
+      if (solid(xx, ny + h)) { e.vy = 0; return blocked; }
+  }
+  e.y = ny;
+  return blocked;
+}
+
+function sparkle(x, y, color, n) {
+  for (let i = 0; i < n; i++) parts.push({ x, y, vx: rnd(-6, 6), vy: rnd(4, 14), life: rnd(0.6, 1.2), c: color });
+}
+
+function respawn() {
+  let x = Math.floor(camX + VW * 0.35);
+  while (col(x).g === 0 || col(x).pl) x++;
+  hero.x = x + 0.5; hero.y = VH + 2; hero.vy = 0; hero.vx = 0; hero.blink = 1.5;
+}
+
+function step(dt, g) {
+  t += dt;
+  updateOrient(g);
+  const mag = Math.hypot(g.gx, g.gy);
+  // Restneigung in Sichtrichtung: positiv = bergab nach rechts
+  const th = Math.atan2(g.gx, g.gy) - orient * Math.PI / 2;
+  const phi = Math.atan2(Math.sin(th), Math.cos(th));
+  const gDown = G * Math.max(0.12, mag * Math.cos(phi));
+  const gSide = G * mag * Math.sin(phi);           // für Funken und Münzen
+  gs = gDown / G;
+
+  while (genX < camX + VW + 12) genColumn();
+  for (const k of cols.keys()) if (k < camX - 20) cols.delete(k);
+
+  // Figur
+  // schräg: bergab schneller; flach gelegt: langsamer, damit die Sprünge zu hohen, langsamen Bögen werden
+  const speed = RUN * Math.min(2.2, Math.max(0.25, 1 + 1.4 * Math.sin(phi) * mag)) * Math.max(0.35, Math.sqrt(gs));
+  hero.vx = speed;
+  if (shakeKick > 0 && hero.ground) jump(1.3);
+  heroThink();
+  moveEntity(hero, dt, gDown, 1.4, 6.8);
+  if (hero.blink > 0) hero.blink -= dt;
+  if (hero.y < -8) respawn();
+  // Kamera
+  const want = hero.x - VW * 0.35;
+  camX += (want - camX) * Math.min(1, dt * 4);
+
+  // Glibber
+  for (const s of slimes) {
+    if (s.dead) { s.dead += dt; continue; }
+    s.vx = -1.2;
+    if (shakeKick > 0 && s.ground) s.vy = 14;
+    const bl = moveEntity(s, dt, gDown, 1.6, 2.5);
+    if (bl) s.x += 0.01;
+    if (s.y < -6) s.dead = 9;
+    if (Math.abs(s.x - hero.x) < 3 && hero.y < s.y + 3 && hero.y + 6.8 > s.y) {
+      if (hero.vy < 0 && hero.y > s.y + 1) { s.dead = 0.01; hero.vy = 16; sparkle(s.x, s.y + 1, PAL.P, 8); }
+      else if (hero.blink <= 0) { hero.vy = 14; hero.blink = 1.2; sparkle(hero.x, hero.y + 3, PAL.H, 6); }
+    }
+  }
+  for (let i = slimes.length - 1; i >= 0; i--) if (slimes[i].dead > 0.6 || slimes[i].x < camX - 10) slimes.splice(i, 1);
+
+  // Münzen
+  for (const c of coinsList) {
+    if (c.got) continue;
+    if (shakeKick > 0 && Math.random() < 0.5) { c.got = true; parts.push({ x: c.x, y: c.y, vx: rnd(-4, 4), vy: rnd(10, 18), life: 2, c: PAL.Y, coin: true }); continue; }
+    if (Math.abs(c.x - hero.x) < 2 && c.y > hero.y - 0.5 && c.y < hero.y + 7.5) { c.got = true; coins++; sparkle(c.x, c.y, PAL.Y, 6); }
+  }
+  for (let i = coinsList.length - 1; i >= 0; i--) if (coinsList[i].x < camX - 10) coinsList.splice(i, 1);
+
+  // Funken fallen in die echte Richtung
+  for (const p of parts) {
+    p.vy -= gDown * 0.6 * dt; p.vx += gSide * 0.6 * dt;
+    p.x += p.vx * dt; p.y += p.vy * dt; p.life -= dt;
+    if (p.coin && solid(p.x, p.y)) { p.vy = Math.abs(p.vy) * 0.5; p.vx *= 0.7; p.y = Math.floor(p.y) + 1; }
+  }
+  for (let i = parts.length - 1; i >= 0; i--) if (parts[i].life <= 0) parts.splice(i, 1);
+
+  // Wolken treiben mit der Neigung
+  for (const c of clouds) { c.x += (-0.6 + gSide * 0.04) * dt; if (c.x - camX * 0.3 < -8) c.x += VW + 16; if (c.x - camX * 0.3 > VW + 8) c.x -= VW + 16; }
+  shakeKick = Math.max(0, shakeKick - dt);
+}
+
+// ---------- Zeichnen in die Matrix ----------
+const led = new Float32Array(MW * MH * 3);
+function put(vx, vy, c, a = 1) {
+  vx = Math.floor(vx); vy = Math.floor(vy);
+  if (vx < 0 || vy < 0 || vx >= VW || vy >= VH) return;
+  const [mx, my] = toMatrix(vx, vy), i = (my * MW + mx) * 3;
+  led[i] = c[0] * a + led[i] * (1 - a); led[i + 1] = c[1] * a + led[i + 1] * (1 - a); led[i + 2] = c[2] * a + led[i + 2] * (1 - a);
+}
+// Weltkoordinaten (x, Höhe von unten) -> Sicht
+const sx = (x) => x - camX, sy = (h) => VH - 1 - h;
+function sprite(rows, x, h, flip) {
+  const w = rows[0].length, top = h + rows.length - 1;
+  rows.forEach((row, ry) => {
+    for (let rx = 0; rx < w; rx++) {
+      const ch = row[flip ? w - 1 - rx : rx];
+      if (ch === ".") continue;
+      put(sx(x) + rx, sy(top - ry), PAL[ch]);
+    }
+  });
+}
+function render() {
+  led.fill(0);
+  // Sterne und Mond (feste Sicht)
+  for (const s of stars) if (s.x < VW && s.y < VH - 6) put(s.x, s.y, STAR, 0.5 + 0.5 * Math.sin(t * s.f + s.p));
+  put(VW - 4, 2, MOON); put(VW - 3, 2, MOON); put(VW - 4, 3, MOON); put(VW - 3, 3, MOON);
+  for (const c of clouds) { const x = Math.floor(c.x - camX * 0.3); for (let k = 0; k < c.w; k++) { put(x + k, c.y, CLOUD); if (k > 0 && k < c.w - 1) put(x + k, c.y - 1, CLOUD); } }
+  // Gelände
+  const x0 = Math.floor(camX) - 1;
+  for (let x = x0; x < x0 + VW + 2; x++) {
+    const c = col(x);
+    for (let h = 0; h < c.g; h++) {
+      let colr;
+      if (c.pl) colr = (h + x) % 2 ? STONE : STONE2;
+      else colr = h === c.g - 1 ? GRASS : ((x * 7 + h * 3) % 5 === 0 ? DIRT2 : DIRT);
+      put(sx(x), sy(h), colr);
+    }
+    if (c.p) put(sx(x), sy(c.p - 1), (x % 2) ? BRICK : MORTAR);
+  }
+  // Münzen (drehen sich: abwechselnd breit und schmal)
+  for (const c of coinsList) {
+    if (c.got) continue;
+    const wide = Math.floor(t * 5 + c.x) % 2 === 0;
+    put(sx(c.x), sy(c.y), PAL.Y); put(sx(c.x), sy(c.y + 1), PAL.Y);
+    if (wide) { put(sx(c.x) + 1, sy(c.y), PAL.y); put(sx(c.x) + 1, sy(c.y + 1), PAL.y); }
+  }
+  // Glibber
+  for (const s of slimes) {
+    const fr = s.dead ? SLIME.flat : (Math.floor(t * 3 + s.x) % 2 ? SLIME.a : SLIME.b);
+    sprite(fr, s.x - 2, s.y, false);
+  }
+  // Figur
+  if (!(hero.blink > 0 && Math.floor(t * 12) % 2)) {
+    const fr = !hero.ground ? HERO.jump : (Math.floor(t * 10) % 2 ? HERO.run1 : HERO.run2);
+    sprite(fr, hero.x - 2.5, hero.y, false);
+  }
+  for (const p of parts) put(sx(p.x), sy(p.y), p.c, Math.min(1, p.life * 1.5));
+}
+
+// ---------- Ausgabe ----------
+const stage = document.getElementById("stage"), cv = document.getElementById("board"), ctx = cv.getContext("2d");
+let pitch = 16, pad = 10, dpr = 1;
+function layout() {
+  const w = stage.clientWidth, h = stage.clientHeight;
+  pitch = Math.max(6, Math.floor(Math.min(w, h) / Math.hypot(MW + 1.5, MH + 1.5)));
+  pad = Math.round(pitch * 0.6);
+  const bw = MW * pitch + 2 * pad, bh = MH * pitch + 2 * pad;
+  dpr = Math.min(2, window.devicePixelRatio || 1);
+  cv.width = bw * dpr; cv.height = bh * dpr; cv.style.width = bw + "px"; cv.style.height = bh + "px";
+  cv.style.marginLeft = -bw / 2 + "px"; cv.style.marginTop = -bh / 2 + "px";
+}
+function draw() {
+  const bw = MW * pitch + 2 * pad, bh = MH * pitch + 2 * pad;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.fillStyle = "#07060c"; ctx.beginPath(); ctx.roundRect(0, 0, bw, bh, pad * 0.7); ctx.fill();
+  ctx.strokeStyle = "#2c2448"; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(pad * 0.5, bh / 2); ctx.lineTo(bw - pad * 0.5, bh / 2); ctx.stroke();
+  const rr = pitch * 0.38, rg = pitch * 0.7;
+  for (let y = 0; y < MH; y++) for (let x = 0; x < MW; x++) {
+    const i = (y * MW + x) * 3, cx = pad + (x + 0.5) * pitch, cy = pad + (y + 0.5) * pitch;
+    const r = led[i], g = led[i + 1], b = led[i + 2];
+    ctx.fillStyle = "#14111f"; ctx.fillRect(cx - pitch * 0.4, cy - pitch * 0.4, pitch * 0.8, pitch * 0.8);
+    if (r + g + b < 4) continue;
+    const m = (v) => Math.round(255 * Math.pow(Math.min(1, v / 255 * bright), 1 / 1.6));
+    const R = m(r), Gc = m(g), B = m(b);
+    ctx.fillStyle = `rgba(${R},${Gc},${B},0.25)`; ctx.beginPath(); ctx.arc(cx, cy, rg, 0, 6.2832); ctx.fill();
+    ctx.fillStyle = `rgb(${R},${Gc},${B})`; ctx.beginPath(); ctx.arc(cx, cy, rr, 0, 6.2832); ctx.fill();
+  }
+}
+
+// ---------- Legende (Figuren groß) ----------
+function legend() {
+  const items = [[HERO.run1, "Pip, die Läuferin: springt von allein"], [SLIME.a, "Glibber: drauf springen plättet ihn"], [["YY", "YY"], "Münze: einsammeln, Schütteln wirft sie aus"]];
+  const box = document.getElementById("legend");
+  box.innerHTML = items.map((it, i) => `<div><canvas id="lg${i}" width="5" height="7"></canvas><span>${it[1]}</span></div>`).join("");
+  items.forEach((it, i) => {
+    const c = document.getElementById("lg" + i).getContext("2d"), rows = it[0];
+    const ox = Math.floor((5 - rows[0].length) / 2), oy = 7 - rows.length;
+    rows.forEach((row, y) => [...row].forEach((ch, x) => { if (ch === ".") return; const p = PAL[ch]; c.fillStyle = `rgb(${p})`; c.fillRect(ox + x, oy + y, 1, 1); }));
+  });
+}
+
+// ---------- Bedienung ----------
+const $ = (id) => document.getElementById(id);
+function setTilt(v, fromSlider) {
+  v = ((v + 180) % 360 + 360) % 360 - 180; tilt = v;
+  cv.style.transform = `rotate(${v}deg)`;
+  if (!fromSlider) $("tilt").value = Math.round(v);
+  $("tilt-out").textContent = Math.round(v) + "°";
+}
+function setSpin(on) { spin = on; $("spin").setAttribute("aria-pressed", on); }
+$("tilt").oninput = (e) => { setSpin(false); setTilt(+e.target.value, true); };
+$("flat").oninput = (e) => { flat = +e.target.value; $("flat-out").textContent = flat + "°"; };
+$("bright").oninput = (e) => { bright = +e.target.value / 100; $("bright-out").textContent = e.target.value + " %"; };
+$("spin").onclick = () => setSpin(!spin);
+$("upright").onclick = () => { setSpin(false); setTilt(0); };
+$("shake").onclick = () => { shakeKick = 0.25; };
+let drag = null;
+stage.addEventListener("pointerdown", (e) => {
+  const r = stage.getBoundingClientRect();
+  drag = { cx: r.left + r.width / 2, cy: r.top + r.height / 2, t0: tilt };
+  drag.a0 = Math.atan2(e.clientY - drag.cy, e.clientX - drag.cx);
+  setSpin(false); stage.setPointerCapture(e.pointerId); stage.classList.add("drag");
+});
+stage.addEventListener("pointermove", (e) => {
+  if (!drag) return;
+  setTilt(drag.t0 + (Math.atan2(e.clientY - drag.cy, e.clientX - drag.cx) - drag.a0) * 180 / Math.PI);
+});
+const endDrag = () => { drag = null; stage.classList.remove("drag"); };
+stage.addEventListener("pointerup", endDrag); stage.addEventListener("pointercancel", endDrag);
+new ResizeObserver(() => { layout(); draw(); }).observe(stage);
+
+// ---------- Start ----------
+for (let i = 0; i < 14; i++) stars.push({ x: irnd(0, 31), y: irnd(0, 20), f: rnd(1, 3), p: rnd(0, 6) });
+for (let i = 0; i < 4; i++) clouds.push({ x: rnd(0, 40), y: irnd(5, 12), w: irnd(4, 6) });
+while (genX < 40) genColumn();
+hero.y = col(hero.x).g;
+legend(); layout(); setTilt(0);
+const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+let last = performance.now();
+function frame(now) {
+  const dt = Math.min(0.05, (now - last) / 1000); last = now;
+  if (spin && !reduce) setTilt(tilt + 20 * dt);
+  const g = gravity();
+  step(dt, g);
+  render(); draw();
+  $("coins").textContent = coins;
+  $("orient").textContent = ["hochkant", "quer", "kopfüber", "quer"][orient];
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+}
+</script>
+</body>
+</html>
