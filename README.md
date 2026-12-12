@@ -116,7 +116,7 @@ Schaltplan: `hardware/schaltplan.html` (online: https://claude.ai/artifact/3Tvs9
 | Datei | Inhalt | Link |
 |---|---|---|
 | `simulation/sanduhr.html` | 16×32: Sanduhr mit Laufzeit, Zeigeruhr (12 bleibt oben), springender Ball | https://claude.ai/artifact/NCaJZoKSqQvejgco5VA5sw |
-| `simulation/pixel.html` | 16×32: 8-Bit-Lauf (eigene Figur), dreht sich mit der Schwerkraft, quer als Seitenscroller | https://claude.ai/artifact/7kgqAt44FkA2DufTcBTCm1 |
+| `simulation/pixel.html` | 16×32: Pip, große 8-Bit-Figur; hochkant Läuferin, quer Kugel, kopfüber Fliegerin, flach schläft sie | https://claude.ai/artifact/7kgqAt44FkA2DufTcBTCm1 |
 | `simulation/glas.html` | 8×32 als oben offenes Glas: Wasser kippen, ausgießen, nachfüllen | https://claude.ai/artifact/BgBgS6anMkW49H1yR6XqMF |
 
 Die Sand-Physik der Firmware (`firmware/src/sand.cpp`) ist aus `sanduhr.html` übertragen.
