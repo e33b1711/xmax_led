@@ -4,7 +4,7 @@
 //   Taste A kurz        Helligkeit (5 Stufen)
 //   Taste B kurz        Sanduhr: Laufzeit (1, 3, 5, 10, 15, 30 min), wird kurz als Zahl gezeigt
 //                       Lavalampe: Farbe (Lava, Grün, Blau, Pink, Lila)
-//   Taste A 5 s         Betriebsart wechseln: Sanduhr -> Lavalampe -> Demo (alle 30 s: Engel, Sanduhr, Lavalampe, Glühwürmchen)
+//   Taste A 5 s         Betriebsart wechseln: Sanduhr -> Lavalampe -> Demo (alle 30 s: Engel, Sanduhr, Lavalampe, Glühwürmchen, Nebelkammer)
 //   Taste B 5 s         jetzt nach Updates suchen
 //   A + B 5 s           WLAN einrichten (eigenes WLAN "Sanduhr-XXXX", Handy verbinden)
 //   Umdrehen            Sand läuft in die andere Richtung - wie bei einer echten Sanduhr
@@ -23,6 +23,7 @@
 #include "lava.h"
 #include "angel.h"
 #include "swarm.h"
+#include "chamber.h"
 #include "imu.h"
 #include "touch.h"
 #include "net.h"
@@ -42,7 +43,7 @@ static uint32_t simUs = 0;   // Rechenzeit der Simulation je Bild (geglättet), 
 static const uint8_t N_MODES = 3;
 static const char *MODE_NAMES[N_MODES] = {"Sanduhr", "Lavalampe", "Demo"};
 static const uint32_t DEMO_MS = 30000;
-static const uint8_t DEMO_SCENES[] = {2, 0, 1, 3};   // Engel zuerst (sonst sieht die Demo anfangs aus wie die Sanduhr), Sanduhr, Lavalampe, Glühwürmchen
+static const uint8_t DEMO_SCENES[] = {2, 0, 1, 3, 4};   // Engel zuerst (sonst sieht die Demo anfangs aus wie die Sanduhr), Sanduhr, Lavalampe, Glühwürmchen, Nebelkammer
 static uint8_t demoIdx = 0;
 static uint32_t demoSince = 0;
 
@@ -53,6 +54,7 @@ static float lastGy = 1;   // zuletzt gemessene Schwerkraft in y: wo gerade oben
 static void enterScene(uint8_t s) {
   if (s == 0) Sand::refill(lastGy < 0);   // Sand immer oben einfüllen
   if (s == 3) Swarm::reset();
+  if (s == 4) Chamber::reset();
   if (s == 1) Lava::reset();
   if (s == 2) Angel::reset();
 }
@@ -191,6 +193,7 @@ static Touch::Event serialCommands() {
       Lava::begin(settings.height);
       Angel::begin(settings.height);
       Swarm::begin(settings.height);
+      Chamber::begin(settings.height);
       Serial.printf("Matrix jetzt %dx%d (gespeichert)\n", MATRIX_W, settings.height);
     }
     if (c == 's')
@@ -222,6 +225,7 @@ void setup() {
   Lava::begin(h);
   Angel::begin(h);
   Swarm::begin(h);
+  Chamber::begin(h);
   Net::begin();
   Updater::begin();
   printHelp();
@@ -315,6 +319,16 @@ void loop() {
       demoSince = now;
       demoIdx = (demoIdx + 1) % sizeof(DEMO_SCENES);
       enterScene(scene());
+    }
+    if (scene() == 4) {
+      uint32_t t0 = micros();
+      Chamber::step(gx, gy, dt);
+      Leds::clear();
+      Chamber::render(dt);
+      simUs = (simUs * 7 + (micros() - t0)) / 8;
+      drawOverlay();
+      Leds::show(settings.brightness());
+      return;
     }
     if (scene() == 3) {
       uint32_t t0 = micros();

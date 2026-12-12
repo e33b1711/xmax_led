@@ -70,10 +70,10 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--warm);outline-o
       <div class="group">
         <label for="rate">Häufigkeit <output id="rate-out">0,8 je s</output></label>
         <input id="rate" type="range" min="0.2" max="2.5" step="0.1" value="0.8">
-        <label for="field">Magnetfeld <output id="field-out">mittel</output></label>
-        <input id="field" type="range" min="0" max="2" step="1" value="1">
-        <label for="glow">Nachleuchten <output id="glow-out">mittel</output></label>
-        <input id="glow" type="range" min="0" max="2" step="1" value="1">
+        <label for="field">Magnetfeld <output id="field-out">stark</output></label>
+        <input id="field" type="range" min="0" max="2" step="1" value="2">
+        <label for="glow">Nachleuchten <output id="glow-out">kurz</output></label>
+        <input id="glow" type="range" min="0" max="2" step="1" value="0">
         <label for="bright">Helligkeit <output id="bright-out">80 %</output></label>
         <input id="bright" type="range" min="20" max="100" step="5" value="80">
       </div>
@@ -88,15 +88,15 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--warm);outline-o
 "use strict";
 const MW = 16, MH = 32;
 const TYPES = {
-  mu:    { name: "Myon", col: [140, 190, 255], w: 0.55, info: "kosmisch, von oben, fast gerade, lang" },
-  em:    { name: "Elektron", col: [60, 255, 170], w: 0.6, info: "stark gekrümmt, dreht sich zur Spirale ein" },
-  ep:    { name: "Positron", col: [255, 80, 200], w: 0.6, info: "wie das Elektron, aber andersherum gekrümmt" },
-  alpha: { name: "Alphateilchen", col: [255, 140, 40], w: 2.4, info: "kurz, dick, gerade" },
-  p:     { name: "Proton", col: [255, 215, 80], w: 1.2, info: "mittellang, leicht gebogen" },
-  pi:    { name: "Pion", col: [190, 120, 255], w: 0.8, info: "aus einem V-Zerfall" },
+  mu:    { name: "Myon", col: [20, 80, 255], w: 0.8, info: "kosmisch, von oben, fast gerade, lang" },
+  em:    { name: "Elektron", col: [0, 255, 40], w: 0.6, info: "stark gekrümmt, dreht sich zur Spirale ein" },
+  ep:    { name: "Positron", col: [255, 0, 30], w: 0.6, info: "wie das Elektron, aber andersherum gekrümmt" },
+  alpha: { name: "Alphateilchen", col: [255, 220, 0], w: 2.4, info: "kurz, dick, gerade" },
+  p:     { name: "Proton", col: [255, 100, 0], w: 1.2, info: "mittellang, leicht gebogen" },
+  pi:    { name: "Pion", col: [0, 220, 255], w: 0.8, info: "aus einem V-Zerfall" },
 };
 
-let tilt = 0, flat = 0, spin = false, bright = 0.8, t = 0, rate = 0.8, field = 1, glowIdx = 1, events = 0;
+let tilt = 0, flat = 0, spin = false, bright = 0.8, t = 0, rate = 0.8, field = 2, glowIdx = 0, events = 0;
 const B = [0.18, 0.36, 0.6];          // Magnetfeld
 const FADE = [1.8, 0.9, 0.45];        // wie schnell die Spuren verblassen (1/s)
 const parts = [];

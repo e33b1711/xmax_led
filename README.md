@@ -24,7 +24,7 @@ später per Update übers Internet, nachts automatisch.
 | Lavalampe | warme Blasen steigen auf, kühlen ab und sinken; unten liegt immer der Lavasee (Kippen verlegt ihn), Schütteln wirbelt, Drehen in der Ebene lässt die Blasen nachschwingen (Gyro) |
 | Taste A kurz | Helligkeit (5 Stufen) |
 | Taste B kurz | Sanduhr: Laufzeit 1 (Standard) / 3 / 5 / 10 / 15 / 30 min, wird kurz als Zahl gezeigt; Lavalampe: Farbe Lava / Grün / Blau / Pink / Lila |
-| Taste A 5 s | Betriebsart wechseln: 1 Sanduhr → 2 Lavalampe → 3 Demo (Nummer wird kurz angezeigt). Nach dem Einschalten läuft immer die Demo: alle 30 s abwechselnd Engel, Sanduhr (Sand startet immer oben), Lavalampe, Glühwürmchen |
+| Taste A 5 s | Betriebsart wechseln: 1 Sanduhr → 2 Lavalampe → 3 Demo (Nummer wird kurz angezeigt). Nach dem Einschalten läuft immer die Demo: alle 30 s abwechselnd Engel, Sanduhr (Sand startet immer oben), Lavalampe, Glühwürmchen, Nebelkammer |
 | Taste B 5 s | jetzt nach Updates suchen; ist alles aktuell, läuft die eigene Versionsnummer grün durch (rot: Suche fehlgeschlagen). Beim Laden läuft die neue Versionsnummer über dem Fortschritt, nach dem Neustart noch einmal |
 | A + B 5 s | WLAN einrichten: WLAN-Symbol blinkt, Handy mit „Sanduhr-XXXX“ verbinden, Netz wählen |
 
