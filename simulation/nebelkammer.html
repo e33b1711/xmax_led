@@ -243,30 +243,28 @@ function layout() {
   cv.style.marginLeft = -bw / 2 + "px"; cv.style.marginTop = -bh / 2 + "px";
 }
 const lum = (v) => Math.round(255 * Math.pow(Math.min(1, v / 255 * bright), 1 / 1.8));
-// Weißer Schirm über den LEDs: er ist im Raumlicht hell, das Licht der LEDs verläuft weich darin
+// Weißer Schirm mit quadratischen Zellen über den LEDs: jede Zelle ist ein Pixel, im Raumlicht hell,
+// das LED-Licht füllt die Zelle (zum Rand leicht schwächer); dazwischen schmale Stege
 let room = 0.55;
 function draw() {
   const bw = MW * pitch + 2 * pad, bh = MH * pitch + 2 * pad;
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  ctx.globalCompositeOperation = "source-over";
-  const amb = Math.round(16 + 214 * room);
+  const amb = 16 + 214 * room, wall = Math.round(amb * 0.72);
   ctx.fillStyle = "#1a1a1a"; ctx.fillRect(0, 0, bw, bh);
-  ctx.fillStyle = `rgb(${amb},${amb},${Math.round(amb * 0.985)})`;
-  ctx.fillRect(pad * 0.5, pad * 0.5, bw - pad, bh - pad);
-  ctx.globalCompositeOperation = "lighter";
-  const R = pitch * 0.95;
+  ctx.fillStyle = `rgb(${wall},${wall},${wall})`;
+  ctx.fillRect(pad * 0.6, pad * 0.6, bw - pad * 1.2, bh - pad * 1.2);
+  const gap = Math.max(1, pitch * 0.08), cell = pitch - gap;
+  const mix = (l, k) => Math.min(255, Math.round(amb + l * k));
   for (let y = 0; y < MH; y++) for (let x = 0; x < MW; x++) {
-    const i = (y * MW + x) * 3;
-    if (led[i] + led[i + 1] + led[i + 2] < 3) continue;
-    const cx = pad + (x + 0.5) * pitch, cy = pad + (y + 0.5) * pitch;
+    const i = (y * MW + x) * 3, x0 = pad + x * pitch + gap / 2, y0 = pad + y * pitch + gap / 2;
     const r = lum(led[i]), g = lum(led[i + 1]), b = lum(led[i + 2]);
-    const grd = ctx.createRadialGradient(cx, cy, 0, cx, cy, R);
-    grd.addColorStop(0, `rgba(${r},${g},${b},0.95)`);
-    grd.addColorStop(0.45, `rgba(${r},${g},${b},0.55)`);
-    grd.addColorStop(1, `rgba(${r},${g},${b},0)`);
-    ctx.fillStyle = grd; ctx.fillRect(cx - R, cy - R, R * 2, R * 2);
+    if (r + g + b < 3) { ctx.fillStyle = `rgb(${Math.round(amb)},${Math.round(amb)},${Math.round(amb * 0.985)})`; ctx.fillRect(x0, y0, cell, cell); continue; }
+    const cx = x0 + cell / 2, cy = y0 + cell / 2;
+    const grd = ctx.createRadialGradient(cx, cy, 0, cx, cy, cell * 0.72);
+    grd.addColorStop(0, `rgb(${mix(r, 1)},${mix(g, 1)},${mix(b, 1)})`);
+    grd.addColorStop(1, `rgb(${mix(r, 0.72)},${mix(g, 0.72)},${mix(b, 0.72)})`);
+    ctx.fillStyle = grd; ctx.fillRect(x0, y0, cell, cell);
   }
-  ctx.globalCompositeOperation = "source-over";
 }
 
 // ---------- Bedienung ----------
