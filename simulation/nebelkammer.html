@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nebelkammer auf 16×32</title>
+<meta name="claude:search" content="Simulation einer Nebelkammer auf einer 16×32-LED-Matrix: Spuren von Elementarteilchen im Magnetfeld leuchten nach und verblassen. Myonen fliegen fast gerade von oben herein, Elektronen drehen sich zu Spiralen ein, Alphateilchen hinterlassen kurze dicke Striche, Paarbildung und V-Zerfälle erzeugen Verzweigungen. Kosmische Teilchen kommen immer von der Seite gegen die Schwerkraft, Schütteln löst einen Teilchenschauer aus.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Condensed:wght@400;500;600&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#0f1214;--panel:#161b1e;--line:#263036;--ink:#e9eef0;--muted:#97a5ab;--accent:#7fe0c4;--warm:#ffb15c}
+:root[data-theme=light]{color-scheme:dark}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "IBM Plex Sans Condensed",system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:1240px;margin:0 auto;padding:22px 16px 30px;display:grid;gap:18px}
+h1{font:600 clamp(30px,4.4vw,46px)/1.05 "IBM Plex Sans Condensed",system-ui,sans-serif;margin:0}
+header p{margin:10px 0 0;color:var(--muted);max-width:68ch}
+.main{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:22px;align-items:start}
+@media(max-width:860px){.main{grid-template-columns:minmax(0,1fr)}}
+#stage{position:relative;width:100%;height:min(78vh,760px);min-height:420px;touch-action:none;cursor:grab;border-radius:10px;background:#070909;overflow:hidden;border:1px solid var(--line)}
+#stage.drag{cursor:grabbing}
+#board{position:absolute;left:50%;top:50%;transform-origin:50% 50%}
+.count{position:absolute;left:14px;top:12px;color:var(--muted);font-size:14px;pointer-events:none}
+.count b{color:var(--accent);font-weight:600;font-variant-numeric:tabular-nums}
+.grav{position:absolute;right:14px;bottom:12px;color:var(--muted);font-size:13px;display:flex;gap:6px;align-items:center;pointer-events:none}
+.hint{color:var(--muted);font-size:14px;margin-top:8px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px;display:grid;gap:18px}
+.group{display:grid;gap:8px}
+label{font-size:14px;color:var(--muted);display:flex;justify-content:space-between;gap:8px}
+output{color:var(--ink);font-variant-numeric:tabular-nums}
+input[type=range]{width:100%;accent-color:var(--accent);height:28px}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+button{flex:1 1 auto;min-height:44px;border:1px solid var(--line);background:#1f272b;color:var(--ink);font:500 15px "IBM Plex Sans Condensed",sans-serif;padding:8px 12px;border-radius:8px;cursor:pointer}
+button[aria-pressed=true]{border-color:var(--accent);background:#1d3530}
+button:focus-visible,input:focus-visible{outline:2px solid var(--warm);outline-offset:2px}
+.legend{list-style:none;margin:0;padding:14px 0 0;border-top:1px solid var(--line);display:grid;gap:8px;font-size:14px;color:var(--muted)}
+.legend li{display:grid;grid-template-columns:14px minmax(0,1fr);gap:10px;align-items:start}
+.legend i{width:14px;height:14px;border-radius:3px;margin-top:4px}
+.legend b{color:var(--ink);font-weight:500}
+.foot{color:var(--muted);font-size:14px;max-width:75ch}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Nebelkammer</h1>
+    <p>Spuren von Elementarteilchen im Magnetfeld, die langsam verblassen. Geladene Teilchen laufen auf Kreisbögen, und wer Energie verliert, dreht sich zur Spirale ein. Kosmische Myonen kommen immer von oben, also von der Seite gegen die Schwerkraft.</p>
+  </header>
+  <div class="main">
+    <div>
+      <div id="stage" aria-label="LED-Matrix, zum Drehen ziehen">
+        <canvas id="board"></canvas>
+        <div class="count">Ereignisse <b id="events">0</b></div>
+        <div class="grav"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M7 1v10M3 7l4 5 4-5" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>Schwerkraft</div>
+      </div>
+      <div class="hint">Am Bild ziehen dreht die Matrix: die Myonen kommen dann aus der neuen Richtung. Schütteln löst einen Schauer aus.</div>
+    </div>
+    <div class="panel">
+      <div class="group">
+        <label for="tilt">Drehung <output id="tilt-out">0°</output></label>
+        <input id="tilt" type="range" min="-180" max="180" step="1" value="0">
+        <div class="row"><button id="upright">Aufrecht</button><button id="head">Kopfüber</button><button id="spin" aria-pressed="false">Langsam drehen</button></div>
+      </div>
+      <div class="group">
+        <label for="flat">Nach hinten kippen <output id="flat-out">0°</output></label>
+        <input id="flat" type="range" min="0" max="90" step="1" value="0">
+        <div class="row"><button id="shake">Schütteln: Teilchenschauer</button></div>
+      </div>
+      <div class="group">
+        <label for="rate">Häufigkeit <output id="rate-out">0,8 je s</output></label>
+        <input id="rate" type="range" min="0.2" max="2.5" step="0.1" value="0.8">
+        <label for="field">Magnetfeld <output id="field-out">mittel</output></label>
+        <input id="field" type="range" min="0" max="2" step="1" value="1">
+        <label for="glow">Nachleuchten <output id="glow-out">mittel</output></label>
+        <input id="glow" type="range" min="0" max="2" step="1" value="1">
+        <label for="bright">Helligkeit <output id="bright-out">80 %</output></label>
+        <input id="bright" type="range" min="20" max="100" step="5" value="80">
+      </div>
+      <ul class="legend" id="legend"></ul>
+    </div>
+  </div>
+  <p class="foot">Vereinfachte, eigene Simulation: die Bahnen folgen der Lorentzkraft und dem Energieverlust, Farben unterscheiden die Teilchenarten (in einer echten Nebelkammer sind alle Spuren weiß).</p>
+</div>
+
+<script>
+{
+"use strict";
+const MW = 16, MH = 32;
+const TYPES = {
+  mu:    { name: "Myon", col: [140, 190, 255], w: 0.55, info: "kosmisch, von oben, fast gerade, lang" },
+  em:    { name: "Elektron", col: [60, 255, 170], w: 0.6, info: "stark gekrümmt, dreht sich zur Spirale ein" },
+  ep:    { name: "Positron", col: [255, 80, 200], w: 0.6, info: "wie das Elektron, aber andersherum gekrümmt" },
+  alpha: { name: "Alphateilchen", col: [255, 140, 40], w: 2.4, info: "kurz, dick, gerade" },
+  p:     { name: "Proton", col: [255, 215, 80], w: 1.2, info: "mittellang, leicht gebogen" },
+  pi:    { name: "Pion", col: [190, 120, 255], w: 0.8, info: "aus einem V-Zerfall" },
+};
+
+let tilt = 0, flat = 0, spin = false, bright = 0.8, t = 0, rate = 0.8, field = 1, glowIdx = 1, events = 0;
+const B = [0.18, 0.36, 0.6];          // Magnetfeld
+const FADE = [1.8, 0.9, 0.45];        // wie schnell die Spuren verblassen (1/s)
+const parts = [];
+let nextEvent = 0.5;
+const rnd = (a, b) => a + Math.random() * (b - a);
+const pick = (o) => { let r = Math.random(), s = 0; for (const [k, w] of o) { s += w; if (r < s) return k; } return o[o.length - 1][0]; };
+
+function gravity() {
+  const th = tilt * Math.PI / 180, s = Math.cos(flat * Math.PI / 180);
+  return { gx: Math.sin(th) * s, gy: Math.cos(th) * s };
+}
+
+// ---------- Teilchen ----------
+// x, y: Ort; a: Flugrichtung (Winkel); p: Impuls; q: Ladung; loss: Impulsverlust je Pixel
+// visible = false: neutral, keine Spur (zerfällt oder erzeugt ein Paar nach "life" Pixeln)
+function add(o) { parts.push(Object.assign({ v: 55, dist: 0, visible: true, delta: 0, life: 1e9, then: null }, o)); }
+function charged(type, x, y, a, p, extra = {}) {
+  const q = type === "em" || type === "pi" ? -1 : type === "alpha" ? 2 : 1;
+  const loss = { mu: 0.05, em: 0.3, ep: 0.3, alpha: 4.5, p: 0.85, pi: 0.18 }[type];
+  add(Object.assign({ type, x, y, a, p, q, loss, pmin: type === "alpha" ? 2 : type === "p" ? 4 : 0.6 }, extra));
+}
+// Startpunkt am Rand gegen die Schwerkraft, Richtung ungefähr mit der Schwerkraft
+function fromAbove(g, spread) {
+  const mag = Math.hypot(g.gx, g.gy);
+  let a = mag > 0.3 ? Math.atan2(g.gy, g.gx) : rnd(0, 6.283);
+  a += rnd(-spread, spread);
+  // rückwärts vom Mittelpunkt bis zum Rand gehen, dort beginnen
+  const ox = rnd(2, MW - 2), oy = rnd(4, MH - 4);
+  let x = ox, y = oy;
+  for (let i = 0; i < 80 && x > 0 && y > 0 && x < MW && y < MH; i++) { x -= Math.cos(a) * 0.5; y -= Math.sin(a) * 0.5; }
+  return { x, y, a };
+}
+function inside(m = 2) { return { x: rnd(m, MW - m), y: rnd(m, MH - m) }; }
+
+function spawn(g) {
+  events++;
+  const kind = pick([["mu", 0.34], ["em", 0.18], ["alpha", 0.14], ["pair", 0.13], ["v0", 0.11], ["p", 0.1]]);
+  if (kind === "mu") { const s = fromAbove(g, 0.45); charged("mu", s.x, s.y, s.a, rnd(110, 260), { delta: 0.02, q: Math.random() < 0.55 ? 1 : -1 }); }
+  else if (kind === "p") { const s = fromAbove(g, 0.5); charged("p", s.x, s.y, s.a, rnd(18, 34)); }
+  else if (kind === "em") { const s = inside(3); charged("em", s.x, s.y, rnd(0, 6.283), rnd(2, 6)); }
+  else if (kind === "alpha") { const s = inside(2); charged("alpha", s.x, s.y, rnd(0, 6.283), rnd(22, 30), { v: 30 }); }
+  else if (kind === "pair") {
+    // unsichtbares Photon fliegt ein Stück, dann entsteht ein Elektron-Positron-Paar
+    const s = fromAbove(g, 0.7);
+    add({ type: "gamma", x: s.x, y: s.y, a: s.a, p: 10, q: 0, loss: 0, pmin: 0, visible: false, v: 70, life: rnd(6, MH * 0.7),
+      then: (o) => { const e = rnd(2, 6), f = rnd(2, 6), sp = rnd(0.05, 0.25); charged("em", o.x, o.y, o.a - sp, e); charged("ep", o.x, o.y, o.a + sp, f); } });
+  } else {
+    // neutrales Teilchen zerfällt in ein V: Proton (+) und Pion (-)
+    const s = fromAbove(g, 0.6);
+    add({ type: "k0", x: s.x, y: s.y, a: s.a, p: 30, q: 0, loss: 0, pmin: 0, visible: false, v: 60, life: rnd(5, MH * 0.6),
+      then: (o) => { const op = rnd(0.25, 0.6); charged("p", o.x, o.y, o.a - op, rnd(14, 26)); charged("pi", o.x, o.y, o.a + op, rnd(6, 14)); } });
+  }
+}
+// Schauer: ein energiereiches Teilchen trifft oben auf und erzeugt viele Spuren
+function shower(g) {
+  events++;
+  const s = fromAbove(g, 0.2);
+  // ein Stück hinein, dort der Treffpunkt
+  const vx = s.x + Math.cos(s.a) * rnd(3, 6), vy = s.y + Math.sin(s.a) * rnd(3, 6);
+  const types = ["mu", "mu", "em", "ep", "em", "ep", "p", "pi", "pi", "em"];
+  for (const tp of types) {
+    const a = s.a + rnd(-0.7, 0.7);
+    const p = { mu: rnd(80, 200), em: rnd(3, 7), ep: rnd(3, 7), p: rnd(16, 30), pi: rnd(8, 18) }[tp];
+    charged(tp, vx, vy, a, p);
+  }
+  charged("mu", s.x, s.y, s.a, 300);   // die einfallende Spur
+  flash = 1;
+}
+let flash = 0;
+
+// ---------- Leuchten ----------
+const acc = new Float32Array(MW * MH * 3);
+const led = new Float32Array(MW * MH * 3);
+function splat(x, y, c, k) {
+  const fx = x - 0.5, fy = y - 0.5, x0 = Math.floor(fx), y0 = Math.floor(fy), tx = fx - x0, ty = fy - y0;
+  const w = [[x0, y0, (1 - tx) * (1 - ty)], [x0 + 1, y0, tx * (1 - ty)], [x0, y0 + 1, (1 - tx) * ty], [x0 + 1, y0 + 1, tx * ty]];
+  for (const [X, Y, wt] of w) {
+    if (X < 0 || Y < 0 || X >= MW || Y >= MH) continue;
+    const i = (Y * MW + X) * 3;
+    for (let j = 0; j < 3; j++) acc[i + j] += c[j] * k * wt;
+  }
+}
+
+const DS = 0.25;   // Schrittweite in Pixeln, damit die Spuren lückenlos sind
+function step(dt, g) {
+  t += dt;
+  nextEvent -= dt;
+  if (nextEvent <= 0) { spawn(g); nextEvent = -Math.log(1 - Math.random()) / rate; }
+  const b = B[field];
+  for (const o of parts) {
+    let n = Math.ceil(o.v * dt / DS);
+    while (n-- > 0 && !o.dead) {
+      // Lorentzkraft: Bahnkrümmung = q B / p
+      if (o.q) o.a += o.q * b / o.p * DS;
+      o.x += Math.cos(o.a) * DS; o.y += Math.sin(o.a) * DS;
+      o.dist += DS;
+      o.p -= o.loss * DS * (o.type === "em" || o.type === "ep" ? Math.max(0.4, o.p * 0.12) : 1);
+      if (o.visible) {
+        const T = TYPES[o.type];
+        splat(o.x, o.y, T.col, T.w * DS * 1.3);
+        // Delta-Elektronen: kleine Kringel, die vom Myon abzweigen
+        if (o.delta && Math.random() < o.delta * DS) charged("em", o.x, o.y, o.a + (Math.random() < 0.5 ? 1.2 : -1.2), rnd(1.2, 2.8));
+      }
+      if (o.dist >= o.life) { o.dead = true; if (o.then) o.then(o); }
+      if (o.p < o.pmin || o.x < -2 || o.y < -2 || o.x > MW + 2 || o.y > MH + 2) o.dead = true;
+    }
+  }
+  for (let i = parts.length - 1; i >= 0; i--) if (parts[i].dead) parts.splice(i, 1);
+  flash = Math.max(0, flash - dt * 3);
+}
+
+function render(dt) {
+  const fade = Math.exp(-FADE[glowIdx] * dt);
+  for (let i = 0; i < acc.length; i++) acc[i] *= fade;
+  // Kammer: ganz schwacher, langsam ziehender Nebel
+  for (let y = 0; y < MH; y++) for (let x = 0; x < MW; x++) {
+    const m = 1.5 + 1.2 * Math.sin(x * 0.7 + y * 0.31 + t * 0.4) * Math.sin(y * 0.23 - t * 0.27);
+    const i = (y * MW + x) * 3;
+    led[i] = m * 0.8 + 255 * (1 - Math.exp(-acc[i] / 120)) + flash * 30;
+    led[i + 1] = m * 1.0 + 255 * (1 - Math.exp(-acc[i + 1] / 120)) + flash * 30;
+    led[i + 2] = m * 1.3 + 255 * (1 - Math.exp(-acc[i + 2] / 120)) + flash * 34;
+  }
+  // die Köpfe der Spuren leuchten weiß
+  for (const o of parts) if (o.visible && !o.dead) {
+    const X = Math.floor(o.x), Y = Math.floor(o.y);
+    if (X < 0 || Y < 0 || X >= MW || Y >= MH) continue;
+    const i = (Y * MW + X) * 3;
+    for (let j = 0; j < 3; j++) led[i + j] = Math.max(led[i + j], 230);
+  }
+}
+
+// ---------- Ausgabe ----------
+const stage = document.getElementById("stage"), cv = document.getElementById("board"), ctx = cv.getContext("2d");
+let pitch = 16, pad = 10, dpr = 1;
+function layout() {
+  const w = stage.clientWidth, h = stage.clientHeight;
+  pitch = Math.max(6, Math.floor(Math.min(w, h) / Math.hypot(MW + 1.5, MH + 1.5)));
+  pad = Math.round(pitch * 0.6);
+  const bw = MW * pitch + 2 * pad, bh = MH * pitch + 2 * pad;
+  dpr = Math.min(2, window.devicePixelRatio || 1);
+  cv.width = bw * dpr; cv.height = bh * dpr; cv.style.width = bw + "px"; cv.style.height = bh + "px";
+  cv.style.marginLeft = -bw / 2 + "px"; cv.style.marginTop = -bh / 2 + "px";
+}
+const lum = (v) => Math.round(255 * Math.pow(Math.min(1, v / 255 * bright), 1 / 1.8));
+function draw() {
+  const bw = MW * pitch + 2 * pad, bh = MH * pitch + 2 * pad;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.fillStyle = "#040505"; ctx.fillRect(0, 0, bw, bh);
+  const rr = pitch * 0.42, rg = pitch * 0.72;
+  for (let y = 0; y < MH; y++) for (let x = 0; x < MW; x++) {
+    const i = (y * MW + x) * 3, cx = pad + (x + 0.5) * pitch, cy = pad + (y + 0.5) * pitch;
+    ctx.fillStyle = "#0a0c0c"; ctx.fillRect(cx - pitch * 0.44, cy - pitch * 0.44, pitch * 0.88, pitch * 0.88);
+    if (led[i] + led[i + 1] + led[i + 2] < 3) continue;
+    const R = lum(led[i]), G = lum(led[i + 1]), Bc = lum(led[i + 2]);
+    ctx.fillStyle = `rgba(${R},${G},${Bc},0.2)`; ctx.beginPath(); ctx.arc(cx, cy, rg, 0, 6.2832); ctx.fill();
+    ctx.fillStyle = `rgb(${R},${G},${Bc})`; ctx.fillRect(cx - rr, cy - rr, rr * 2, rr * 2);
+  }
+}
+
+// ---------- Bedienung ----------
+const $ = (id) => document.getElementById(id);
+$("legend").innerHTML = Object.values(TYPES).map((T) => `<li><i style="background:rgb(${T.col})"></i><span><b>${T.name}</b>: ${T.info}</span></li>`).join("")
+  + `<li><i style="background:#555"></i><span><b>Paarbildung, V-Zerfall</b>: ein unsichtbares neutrales Teilchen verwandelt sich mitten in der Kammer in zwei Spuren</span></li>`;
+function setTilt(v, fromSlider) {
+  v = ((v + 180) % 360 + 360) % 360 - 180; tilt = v;
+  cv.style.transform = `rotate(${v}deg)`;
+  if (!fromSlider) $("tilt").value = Math.round(v);
+  $("tilt-out").textContent = Math.round(v) + "°";
+}
+let turnTo = null;
+function setSpin(on) { spin = on; $("spin").setAttribute("aria-pressed", on); }
+const LEVEL = ["schwach", "mittel", "stark"], GLOW = ["kurz", "mittel", "lang"];
+$("tilt").oninput = (e) => { turnTo = null; setSpin(false); setTilt(+e.target.value, true); };
+$("flat").oninput = (e) => { flat = +e.target.value; $("flat-out").textContent = flat + "°"; };
+$("rate").oninput = (e) => { rate = +e.target.value; $("rate-out").textContent = rate.toFixed(1).replace(".", ",") + " je s"; };
+$("field").oninput = (e) => { field = +e.target.value; $("field-out").textContent = LEVEL[field]; };
+$("glow").oninput = (e) => { glowIdx = +e.target.value; $("glow-out").textContent = GLOW[glowIdx]; };
+$("bright").oninput = (e) => { bright = +e.target.value / 100; $("bright-out").textContent = e.target.value + " %"; };
+$("spin").onclick = () => { turnTo = null; setSpin(!spin); };
+$("upright").onclick = () => { setSpin(false); turnTo = 0; };
+$("head").onclick = () => { setSpin(false); turnTo = 180; };
+$("shake").onclick = () => shower(gravity());
+let drag = null;
+stage.addEventListener("pointerdown", (e) => {
+  const r = stage.getBoundingClientRect();
+  drag = { cx: r.left + r.width / 2, cy: r.top + r.height / 2, t0: tilt };
+  drag.a0 = Math.atan2(e.clientY - drag.cy, e.clientX - drag.cx);
+  turnTo = null; setSpin(false); stage.setPointerCapture(e.pointerId); stage.classList.add("drag");
+});
+stage.addEventListener("pointermove", (e) => {
+  if (!drag) return;
+  setTilt(drag.t0 + (Math.atan2(e.clientY - drag.cy, e.clientX - drag.cx) - drag.a0) * 180 / Math.PI);
+});
+const endDrag = () => { drag = null; stage.classList.remove("drag"); };
+stage.addEventListener("pointerup", endDrag); stage.addEventListener("pointercancel", endDrag);
+const ro = new ResizeObserver(() => { layout(); draw(); });
+ro.observe(stage);
+
+// ---------- Start ----------
+layout(); setTilt(0);
+const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+let last = performance.now();
+function tick(now) {
+  const dt = Math.min(0.05, (now - last) / 1000); last = now;
+  if (spin && !reduce) setTilt(tilt + 15 * dt);
+  if (turnTo !== null) {
+    const d = ((turnTo - tilt + 540) % 360) - 180;
+    if (Math.abs(d) < 0.5 || reduce) { setTilt(turnTo); turnTo = null; }
+    else setTilt(tilt + Math.sign(d) * Math.min(Math.abs(d), Math.max(30, Math.abs(d) * 2) * dt));
+  }
+  step(dt, gravity());
+  render(dt); draw();
+  $("events").textContent = events;
+  requestAnimationFrame(tick);
+}
+requestAnimationFrame(tick);
+}
+</script>
+</body>
+</html>

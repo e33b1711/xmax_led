@@ -119,6 +119,7 @@ Schaltplan: `hardware/schaltplan.html` (online: https://claude.ai/artifact/3Tvs9
 | `simulation/pixel.html` | 16×32: Die Wanderin (9×15, schlank, langes Haar, weinroter Mantel, Laterne mit Licht; Haar/Schal/Laterne als Physik), folgt nur der Schwerkraft; mit Bildersatz | https://claude.ai/artifact/7kgqAt44FkA2DufTcBTCm1 |
 | `simulation/engel.html` | 16×32: Pixel-Engel (13×15, eigener Entwurf), fliegt frei und folgt der Schwerkraft, fängt sich nach dem Umdrehen | https://claude.ai/artifact/7jYZr5uYaBg5HvRB1Ty3zB |
 | `simulation/schwarm.html` | 16×32: Glühwürmchen-Schwarm (Boids), blinken weich, Leuchtschweife, folgen sanft der Schwerkraft, Schütteln zerstreut | https://claude.ai/artifact/9LxbqPVBGW99exhRr1UJWM |
+| `simulation/nebelkammer.html` | 16×32: Nebelkammer, nachleuchtende Teilchenspuren im Magnetfeld (Myonen von oben gegen die Schwerkraft, Elektronenspiralen, Paarbildung, V-Zerfall), Schütteln löst Schauer aus | https://claude.ai/artifact/WNPfYWg4Nmrt6BPqeWSfEX |
 | `simulation/glas.html` | 8×32 als oben offenes Glas: Wasser kippen, ausgießen, nachfüllen | https://claude.ai/artifact/BgBgS6anMkW49H1yR6XqMF |
 
 Die Sand-Physik der Firmware (`firmware/src/sand.cpp`) ist aus `sanduhr.html` übertragen.
