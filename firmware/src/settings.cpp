@@ -17,7 +17,7 @@ void Settings::load() {
   otaMinute = p.getUChar("otamin", 0);
   height = p.getUChar("height", 0);
   mode = p.getUChar("mode", 0);
-  lifeSpeedIdx = p.getUChar("lifespd", lifeSpeedIdx);
+  waterColor = p.getUChar("wcolor", 0);
   p.end();
   bool changed = !hasDur;
   if (!hasMinute) {
@@ -43,6 +43,6 @@ void Settings::save() {
   p.putUChar("otamin", otaMinute);
   p.putUChar("height", height);
   p.putUChar("mode", mode);
-  p.putUChar("lifespd", lifeSpeedIdx);
+  p.putUChar("wcolor", waterColor);
   p.end();
 }

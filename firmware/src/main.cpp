@@ -3,8 +3,8 @@
 // Bedienung:
 //   Taste A kurz        Helligkeit (5 Stufen)
 //   Taste B kurz        Sanduhr: Laufzeit (1, 3, 5, 10, 15, 30 min), wird kurz als Zahl gezeigt
-//                       Game of Life: Geschwindigkeit (1, 2, 4, 6, 10, 15 Generationen/s)
-//   Taste A 5 s         Betriebsart wechseln: Sanduhr <-> Game of Life
+//                       Wasser: Farbe (Blau, Türkis, Grün, Lila, Lava)
+//   Taste A 5 s         Betriebsart wechseln: Sanduhr <-> Wasser
 //   Taste B 5 s         jetzt nach Updates suchen
 //   A + B 5 s           WLAN einrichten (eigenes WLAN "Sanduhr-XXXX", Handy verbinden)
 //   Umdrehen            Sand läuft in die andere Richtung - wie bei einer echten Sanduhr
@@ -13,23 +13,26 @@
 //   a = wie Taste A, b = wie Taste B, u = Update suchen (wie B 5 s), w = WLAN einrichten (wie A+B 5 s)
 //   t = Testbild 5 s, i = Sensorwerte, k = Touch-Werte, s = Status, ? = Hilfe,
 //   m = Matrixhöhe 16/32 umschalten (wird gespeichert), g = Betriebsart wechseln (wie A 5 s),
-//   r = Game of Life neu starten, n = sichtbare WLAN-Netze mit Pegel
+//   r = Sanduhr/Wasser neu füllen, n = sichtbare WLAN-Netze mit Pegel
 //   , / . = Azimut -/+5°, - / + = Elevation -/+5°, 0 = Lage wieder vom Sensor (Lage von Hand)
 #include <Arduino.h>
 #include "config.h"
 #include "settings.h"
 #include "leds.h"
 #include "sand.h"
-#include "life.h"
+#include "water.h"
 #include "imu.h"
 #include "touch.h"
 #include "net.h"
 #include "updater.h"
 
-enum Overlay : uint8_t { OV_NONE, OV_BRIGHT, OV_DURATION, OV_SPEED, OV_SEARCH };
+static const float WATER_FILL = 0.5f;   // Wasser: Anteil der Matrix
+
+enum Overlay : uint8_t { OV_NONE, OV_BRIGHT, OV_DURATION, OV_SEARCH };
 static Overlay overlay = OV_NONE;
 static uint32_t overlayUntil = 0, testUntil = 0;
 static bool streamImu = false, streamTouch = false;
+static uint32_t simUs = 0;   // Rechenzeit der Simulation je Bild (geglättet), für den Status
 
 // Lage von Hand (ohne Sensor oder zum Testen): Azimut = Drehung in der Matrixebene
 // (0° aufrecht, 90° Schwerkraft nach rechts, 180° auf dem Kopf), Elevation = Neigung nach
@@ -61,8 +64,6 @@ static void drawOverlay() {
     Leds::barH(y0 + 4, f, CRGB(255, 200, 120));
   } else if (overlay == OV_DURATION) {
     Leds::number(settings.durationS() / 60, y0 + 1, CRGB(255, 150, 30));
-  } else if (overlay == OV_SPEED) {
-    Leds::number(settings.lifeSpeed(), y0 + 1, CRGB(150, 255, 170));
   } else if (overlay == OV_SEARCH) {
     int k = (millis() / 150) % MATRIX_W;
     Leds::set(k, y0 + 3, CRGB(40, 120, 255));
@@ -94,8 +95,8 @@ static void drawUpdate() {
 }
 
 static void printHelp() {
-  Serial.println("Befehle: a Helligkeit, b Laufzeit (Game of Life: Tempo), u Update suchen, w WLAN einrichten,\n"
-                 "         g Sanduhr/Game of Life, r Game of Life neu, t Testbild, i Sensorwerte, k Touch-Werte, s Status,\n"
+  Serial.println("Befehle: a Helligkeit, b Laufzeit (Wasser: Farbe), u Update suchen, w WLAN einrichten,\n"
+                 "         g Sanduhr/Wasser, r neu füllen, t Testbild, i Sensorwerte, k Touch-Werte, s Status,\n"
                  "         m Matrix 16/32, n WLAN-Netze, ? Hilfe\n"
                  "         , . Azimut -/+5°, - + Elevation -/+5°, 0 Lage wieder vom Sensor");
 }
@@ -110,7 +111,7 @@ static Touch::Event serialCommands() {
     if (c == 'u') ev = Touch::B_LONG;
     if (c == 'w') ev = Touch::AB_LONG;
     if (c == 'g') ev = Touch::A_LONG;
-    if (c == 'r') Life::reseed();
+    if (c == 'r') { Sand::refill(); Water::refill(); }
     if (c == 'n') Net::listNetworks();
     if (c == '?' || c == 'h') printHelp();
     if (c == 't') testUntil = millis() + 5000;
@@ -130,14 +131,14 @@ static Touch::Event serialCommands() {
       settings.save();
       Leds::setHeight(settings.height);
       Sand::begin(settings.height, 0.8f);
-      Life::begin(settings.height);
+      Water::begin(settings.height, WATER_FILL);
       Serial.printf("Matrix jetzt %dx%d (gespeichert)\n", MATRIX_W, settings.height);
     }
     if (c == 's')
-      Serial.printf("Version %s, %s, Matrix %dx%d, Kanal %s, WLAN %s, Zeit %s, Sensor %s, Update: %s, Körner %d, Probe %s\n", FW_VERSION,
-                    settings.mode ? "Game of Life" : "Sanduhr", MATRIX_W, Leds::height(), settings.channel.c_str(), Net::status().c_str(),
+      Serial.printf("Version %s, %s, Matrix %dx%d, Kanal %s, WLAN %s, Zeit %s, Sensor %s, Update: %s, Körner %d, Probe %s, Rechenzeit %.1f ms/Bild, Heap frei %u\n", FW_VERSION,
+                    settings.mode ? "Wasser" : "Sanduhr", MATRIX_W, Leds::height(), settings.channel.c_str(), Net::status().c_str(),
                     Net::timeValid() ? "ok" : "fehlt", Imu::ok() ? "ok" : "fehlt", Updater::lastResult(), Sand::count(),
-                    Health::pending() ? "ja" : "nein");
+                    Health::pending() ? "ja" : "nein", simUs / 1000.0f, ESP.getFreeHeap());
   }
   return ev;
 }
@@ -157,8 +158,7 @@ void setup() {
   Imu::begin();
   Touch::begin();
   Sand::begin(h, 0.8f);
-  Life::begin(h);
-  Life::setSpeed(settings.lifeSpeed());
+  Water::begin(h, WATER_FILL);
   Net::begin();
   Updater::begin();
   printHelp();
@@ -188,10 +188,8 @@ void loop() {
       break;
     case Touch::B_SHORT:
       if (settings.mode == 1) {
-        settings.lifeSpeedIdx = (settings.lifeSpeedIdx + 1) % N_LIFE_SPEED;
+        settings.waterColor = (settings.waterColor + 1) % Water::N_COLORS;
         settings.save();
-        Life::setSpeed(settings.lifeSpeed());
-        showOverlay(OV_SPEED, 1500);
         break;
       }
       settings.durIdx = (settings.durIdx + 1) % N_DUR;
@@ -201,8 +199,8 @@ void loop() {
     case Touch::A_LONG:
       settings.mode = settings.mode ? 0 : 1;
       settings.save();
-      if (settings.mode == 1) Life::reseed();
-      Serial.printf("Betriebsart: %s\n", settings.mode ? "Game of Life" : "Sanduhr");
+      if (settings.mode == 1) Water::refill();
+      Serial.printf("Betriebsart: %s\n", settings.mode ? "Wasser" : "Sanduhr");
       break;
     case Touch::B_LONG:
       showOverlay(OV_SEARCH, 4000);
@@ -227,11 +225,6 @@ void loop() {
     drawPortal();
   } else if (Updater::state() == Updater::DOWNLOADING) {
     drawUpdate();
-  } else if (settings.mode == 1) {
-    Life::step(now);
-    Leds::clear();
-    Life::render();
-    drawOverlay();
   } else {
     float gx = 0, gy = 1;
     if (manualPose) {
@@ -242,7 +235,26 @@ void loop() {
       gx = Imu::gx();
       gy = Imu::gy();
     }
+    if (settings.mode == 1) {
+      float spin = manualPose ? 0 : Imu::spin();
+      if (!Imu::ok() && !manualPose) {
+        // ohne Sensor sanft hin und her schaukeln, damit sich etwas bewegt
+        float a = 0.45f * sinf(now / 1000.0f * TWO_PI / 7.0f);
+        gx = sinf(a);
+        gy = cosf(a);
+      }
+      uint32_t t0 = micros();
+      Water::step(gx, gy, spin, dt);
+      simUs = (simUs * 7 + (micros() - t0)) / 8;
+      Leds::clear();
+      Water::render(settings.waterColor);
+      drawOverlay();
+      Leds::show(settings.brightness());
+      return;
+    }
+    uint32_t t0 = micros();
     Sand::step(gx, gy, dt, Sand::count() / (float)settings.durationS());
+    simUs = (simUs * 7 + (micros() - t0)) / 8;
     // Ohne Sensor (Prototyp) dreht sich die Sanduhr selbst um, sobald oben alles durchgelaufen ist
     // (spätestens nach doppelter Laufzeit, falls ein Korn oben hängen bleibt)
     static uint32_t emptySince = 0, lastTurn = 0;
