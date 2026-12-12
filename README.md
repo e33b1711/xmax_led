@@ -116,7 +116,7 @@ Schaltplan: `hardware/schaltplan.html` (online: https://claude.ai/artifact/3Tvs9
 | Datei | Inhalt | Link |
 |---|---|---|
 | `simulation/sanduhr.html` | 16×32: Sanduhr mit Laufzeit, Zeigeruhr (12 bleibt oben), springender Ball | https://claude.ai/artifact/NCaJZoKSqQvejgco5VA5sw |
-| `simulation/pixel.html` | 16×32: Die Wanderin, ruhige Pixelfigur in einer verschneiten Nische; folgt nur der Schwerkraft (geht bergab, fällt fließend auf die neue Unterseite, schwebt flach) | https://claude.ai/artifact/7kgqAt44FkA2DufTcBTCm1 |
+| `simulation/pixel.html` | 16×32: Die Wanderin (9×15, Laterne mit Licht, Haar/Schal/Laterne als Physik), folgt nur der Schwerkraft; mit Bildersatz | https://claude.ai/artifact/7kgqAt44FkA2DufTcBTCm1 |
 | `simulation/glas.html` | 8×32 als oben offenes Glas: Wasser kippen, ausgießen, nachfüllen | https://claude.ai/artifact/BgBgS6anMkW49H1yR6XqMF |
 
 Die Sand-Physik der Firmware (`firmware/src/sand.cpp`) ist aus `sanduhr.html` übertragen.

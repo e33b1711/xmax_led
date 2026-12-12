@@ -4,24 +4,25 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Die Wanderin auf 16×32</title>
-<meta name="claude:search" content="Ruhige Pixel-Szene auf einer simulierten 16×32-LED-Matrix: eine kleine Wanderin mit langem Schal steht in einer verschneiten Felsnische und folgt nur der Schwerkraft. Dreht man die Matrix, geht sie bergab, fällt fließend auf die neue Unterseite und landet weich; flach gelegt schwebt sie. Atmosphärische Pixelkunst mit gedeckten Farben und fallendem Schnee.">
+<meta name="claude:search" content="Ruhige Pixel-Szene auf einer simulierten 16×32-LED-Matrix: eine Wanderin mit Laterne, Rucksack, Pferdeschwanz und langem Schal steht in einer verschneiten Felsnische und folgt nur der Schwerkraft. Dreht man die Matrix, geht sie bergab, fällt fließend auf die neue Unterseite und landet weich; flach gelegt schwebt sie. Haar, Schal und Laterne schwingen physikalisch, die Laterne wirft warmes Licht. Mit Bildersatz aller Animationsbilder.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500&family=Rubik:wght@400;500&display=swap">
 <style>
-:root{color-scheme:dark;--bg:#191726;--panel:#221f33;--line:#353048;--ink:#ece8f4;--muted:#a9a3bd;--accent:#d98fa0;--teal:#6fb3b8}
+:root{color-scheme:dark;--bg:#191726;--panel:#221f33;--line:#353048;--ink:#ece8f4;--muted:#a9a3bd;--accent:#e0a35c;--teal:#6fb3b8}
 :root[data-theme=light]{color-scheme:dark}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Rubik,system-ui,sans-serif;overflow-x:clip}
 .wrap{max-width:1240px;margin:0 auto;padding:22px 16px 30px;display:grid;gap:18px}
 h1{font:500 clamp(28px,4.4vw,44px)/1.05 "Pixelify Sans",system-ui,sans-serif;margin:0}
+h2{font:500 22px/1.2 "Pixelify Sans",system-ui,sans-serif;margin:0}
 header p{margin:10px 0 0;color:var(--muted);max-width:68ch}
 .main{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:22px;align-items:start}
 @media(max-width:860px){.main{grid-template-columns:minmax(0,1fr)}}
 #stage{position:relative;width:100%;height:min(78vh,760px);min-height:420px;touch-action:none;cursor:grab;border-radius:10px;background:#100e1a;overflow:hidden;border:1px solid var(--line)}
 #stage.drag{cursor:grabbing}
 #board{position:absolute;left:50%;top:50%;transform-origin:50% 50%}
-.state{position:absolute;left:14px;top:12px;font:500 18px "Pixelify Sans",sans-serif;color:var(--teal);pointer-events:none}
+.state{position:absolute;left:14px;top:12px;font:500 18px "Pixelify Sans",sans-serif;color:var(--accent);pointer-events:none}
 .grav{position:absolute;right:14px;bottom:12px;color:var(--muted);font-size:13px;display:flex;gap:6px;align-items:center;pointer-events:none}
 .hint{color:var(--muted);font-size:14px;margin-top:8px}
 .panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px;display:grid;gap:18px}
@@ -31,13 +32,18 @@ output{color:var(--ink);font-variant-numeric:tabular-nums}
 input[type=range]{width:100%;accent-color:var(--accent);height:28px}
 .row{display:flex;gap:8px;flex-wrap:wrap}
 button{flex:1 1 auto;min-height:44px;border:1px solid var(--line);background:#2b2740;color:var(--ink);font:500 15px Rubik,sans-serif;padding:8px 12px;border-radius:8px;cursor:pointer}
-button[aria-pressed=true]{border-color:var(--accent);background:#3b2a3c}
+button[aria-pressed=true]{border-color:var(--accent);background:#3b2f33}
 button:focus-visible,input:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
 .states{list-style:none;margin:0;padding:14px 0 0;border-top:1px solid var(--line);display:grid;gap:6px;font-size:14px;color:var(--muted)}
 .states li{display:flex;gap:10px}
 .states li.on{color:var(--ink)}
-.states b{font-weight:500;min-width:5.5em;color:inherit}
+.states b{font-weight:500;min-width:5.5em}
 .states li.on b{color:var(--accent)}
+.sheet{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px;display:grid;gap:12px}
+.sheet p{margin:0;color:var(--muted);font-size:14px;max-width:75ch}
+.frames{display:flex;flex-wrap:wrap;gap:10px}
+.frame{display:grid;justify-items:center;gap:4px;font-size:13px;color:var(--muted);width:76px;text-align:center}
+.frame canvas{image-rendering:pixelated;width:54px;height:90px;background:#0e0c16;border-radius:6px}
 .foot{color:var(--muted);font-size:14px;max-width:75ch}
 </style>
 </head>
@@ -45,7 +51,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--teal);outline-o
 <div class="wrap">
   <header>
     <h1>Die Wanderin</h1>
-    <p>Eine kleine Figur in einer verschneiten Felsnische. Sie tut nichts von sich aus, außer zu atmen, zu blinzeln und sich irgendwann hinzusetzen. Nur wenn sich die Schwerkraft ändert, bewegt sie sich: Sie geht bergab, fällt auf die neue Unterseite oder schwebt.</p>
+    <p>Eine Wanderin mit Laterne in einer verschneiten Felsnische. Von sich aus atmet sie nur, blinzelt, schaut zu den Sternen und setzt sich irgendwann hin. Erst wenn sich die Schwerkraft ändert, bewegt sie sich: Sie balanciert, geht bergab, fällt auf die neue Unterseite oder schwebt. Haar, Schal und Laterne schwingen dabei nach.</p>
   </header>
   <div class="main">
     <div>
@@ -74,206 +80,278 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--teal);outline-o
       <ul class="states" id="states"></ul>
     </div>
   </div>
+  <section class="sheet">
+    <h2>Bildersatz</h2>
+    <p>Alle Einzelbilder der Figur, 9 × 15 Pixel. Pferdeschwanz, Schal und Laterne sind nicht gezeichnet, sondern werden live als Pendel und Ketten gerechnet.</p>
+    <div class="frames" id="frames"></div>
+  </section>
   <p class="foot">Figur und Szene sind eigene Entwürfe. Die Logik ist so geschrieben, dass sie sich direkt auf den ESP32 übertragen lässt.</p>
 </div>
 
 <script>
 {
 "use strict";
-const MW = 16, MH = 32;
+const MW = 16, MH = 32, FW = 9;
 
-// ---------- Farben (gedeckt) ----------
+// ---------- Farben (gedeckt, warmes Licht der Laterne kommt dazu) ----------
 const PAL = {
-  H: [70, 55, 95],    h: [40, 30, 60],    // Haar
-  S: [215, 160, 130], s: [150, 100, 90],  // Haut
-  K: [12, 10, 20],                        // Auge
-  C: [45, 110, 125],  c: [25, 60, 80],    // Mantel
-  A: [205, 140, 50],                      // Schal
-  L: [55, 45, 70],    b: [95, 60, 45],    // Hose, Stiefel
+  h: [38, 24, 52], H: [70, 45, 92], j: [118, 84, 138],        // Haar: Schatten, Grund, Glanz
+  s: [165, 110, 98], S: [226, 172, 142], r: [205, 115, 112],   // Haut: Schatten, Grund, Wange
+  K: [14, 10, 22],                                             // Auge
+  c: [22, 58, 74], C: [42, 104, 120], d: [72, 146, 154],       // Mantel: Schatten, Grund, Licht
+  a: [150, 92, 30], A: [212, 146, 52],                         // Schal
+  P: [118, 78, 48], p: [76, 48, 30],                           // Rucksack
+  G: [128, 84, 44],                                            // Gürtel
+  L: [56, 44, 72], B: [64, 40, 30], b: [104, 68, 46],          // Hose, Stiefel dunkel/hell
 };
-const ROCK = [34, 32, 48], ROCK2 = [24, 22, 36], SNOW = [95, 100, 120], SNOWFLAKE = [70, 72, 90];
-const SKY_TOP = [5, 6, 18], SKY_BOT = [16, 9, 26], STAR = [40, 40, 62];
+const ROCK = [34, 32, 48], ROCK2 = [24, 22, 36], SNOW = [96, 100, 122], FLAKE = [70, 72, 92];
+const SKY_TOP = [4, 5, 16], SKY_BOT = [15, 9, 25], STAR = [42, 42, 66];
+const WARM = [255, 168, 72], CORE = [255, 222, 150], CAP = [86, 76, 66];
 
-// ---------- Figur (7 breit, Füße unten, Blick nach rechts) ----------
-const HEAD = ["..HHH..", ".HHHHH.", "hHSSSH.", "h.SSKS.", "...Ss.."];
-const HEAD_BLINK = ["..HHH..", ".HHHHH.", "hHSSSH.", "h.SSsS.", "...Ss.."];
-const P = {
-  stand:  [...HEAD, "..AAAA.", ".cCCCC.", ".cCCCC.", ".cCCCcS", "..CCCC.", "..L..L.", "..b..b."],
-  walk1:  [...HEAD, "..AAAA.", ".cCCCC.", ".cCCCC.", ".cCCCcS", "..CCCC.", ".L...L.", "bb...b."],
-  walk2:  [...HEAD, "..AAAA.", ".cCCCC.", ".cCCCC.", ".cCCCcS", "..CCCC.", "...LL..", "...bb.."],
-  walk3:  [...HEAD, "..AAAA.", ".cCCCC.", ".cCCCC.", ".cCCCcS", "..CCCC.", "..L...L", "..b..bb"],
-  squat:  [...HEAD, "..AAAA.", ".cCCCcS", "LcCCCC.", "b.LLLL.", ".....b."],
-  sit:    [...HEAD, "..AAAA.", ".cCCCC.", ".cCCCcS", ".LLLLLL", ".bb..bb"],
-  tuck:   [...HEAD, "..AAAAS", ".cCCCC.", "LLCCCc.", "bLL....", ".bb...."],
-  float:  [...HEAD, "S.AAAA.", ".cCCCC.", ".cCCCCS", "..CCCC.", "..L.L..", ".b...b."],
+// ---------- Figur: Teile (9 breit, Blick nach rechts) ----------
+const HEAD = {
+  side:  ["...hHHh..", "..hHjjHh.", ".hHHHHHHh", ".hHHSSSH.", ".hHSSSKS.", "..hSSSrS.", "...sSSs.."],
+  blink: ["...hHHh..", "..hHjjHh.", ".hHHHHHHh", ".hHHSSSH.", ".hHSSSsS.", "..hSSSrS.", "...sSSs.."],
+  up:    ["...hHHh..", "..hHjjHh.", ".hHHHHHHh", ".hHHSSKH.", ".hHSSSSS.", "..hSSSrS.", "...sSSs.."],
+  front: ["...hHHh..", "..hHjjHh.", ".hHHHHHHh", ".hHSSSHh.", ".hSKSKSh.", "..rSSSr..", "...sSs..."],
+  shut:  ["...hHHh..", "..hHjjHh.", ".hHHHHHHh", ".hHHSSSH.", ".hHSSssS.", "..hSSSrS.", "...sSSs.."],
 };
-const WALK = ["walk1", "walk2", "walk3", "walk2"];
+const TORSO = {
+  stand:  ["..aAAAAa.", ".PpcCCCd.", ".PpcCCCd.", ".PpcCCcS.", "..cCGCCc."],
+  breath: ["..aAAAAa.", ".PpcCCCd.", ".PpcCCcS.", "..cCGCCc."],
+  fwd:    ["..aAAAAa.", ".PpcCCCd.", ".PpcCCCd.", ".PpcCCCcS", "..cCGCCc."],
+  back:   ["..aAAAAa.", ".PpcCCCd.", ".PpcCCCd.", ".PpcSCCd.", "..cCGCCc."],
+  bal:    ["..aAAAAa.", "SPpcCCCd.", ".PpcCCCdS", ".PpcCCCd.", "..cCGCCc."],
+};
+const LEGS = {
+  stand: ["...LLLL..", "...L..L..", "..Bb.Bbb."],
+  w1:    ["...LLLL..", "..L...L..", ".Bb...Bbb"],
+  w2:    ["...LLLL..", "...L.L...", "..Bb.Bbb."],
+  w3:    ["...LLL...", "....LL...", "...BBbb.."],
+  w4:    ["...LLLL..", "..L....L.", ".Bb....Bb"],
+  wide:  ["...LLLL..", "..L...L..", ".Bb...Bb."],
+};
+const BODY_SQUAT = ["..aAAAAa.", ".PpcCCCd.", ".PpcCCcS.", "..LLLLLL.", ".Bb...Bbb"];
+const BODY_SIT   = ["..aAAAAa.", ".PpcCCCd.", ".PpcCCcS.", ".pLLLLLBb"];
+const BODY_TUCK  = ["..aAAAAa.", ".PpcCCLLS", ".PpcLLLBb", "...Bb...."];
+const BODY_FLOAT = ["..aAAAAa.", "SPpcCCCd.", ".PpcCCCdS", "..cCGCCc.", "...L..L..", "..b....b."];
+const WALK = [["fwd", "w1"], ["fwd", "w2"], ["stand", "w3"], ["back", "w4"], ["back", "w2"], ["stand", "w3"]];
 
-// ---------- Nische: Fels an beiden Enden und an den Seiten ----------
-const X0 = 1, X1 = 15, Y0 = 3, Y1 = 29;    // Innenraum (Fußpunkt-Grenzen)
-const isRock = (x, y) => x < X0 || x >= X1 || y < Y0 || y >= Y1 || bump(x, y);
-// ein paar unregelmäßige Steine an den Kanten (nur Zierde)
-function bump(x, y) {
-  return (y === Y1 && false) || ((x === 1 || x === 14) && (y * 7) % 13 < 2 && y > 5 && y < 27);
-}
+function frame(head, body) { return [...HEAD[head], ...body]; }
+function standFrame(head, torso, legs) { return [...HEAD[head], ...TORSO[torso], ...LEGS[legs]]; }
+
+// ---------- Nische ----------
+const X0 = 1, X1 = 15, Y0 = 3, Y1 = 29;
+const isRock = (x, y) => x < X0 || x >= X1 || y < Y0 || y >= Y1 || ((x === 1 || x === 14) && (y * 7) % 13 < 2 && y > 6 && y < 26);
 
 // ---------- Zustand ----------
 let tilt = 0, flat = 0, spin = false, bright = 0.8, t = 0;
 const fig = {
-  x: 8, y: Y1, vx: 0, vy: 0,
-  psi: 0,            // Drehung der Figur (0 = Füße nach +y)
-  floor: 0,          // 0 unten, 1 rechts, 2 oben, 3 links, -1 in der Luft
-  state: "stand", face: 1, walkPh: 0, walkV: 0,
-  squat: 0, still: 0, blink: 3, look: 6,
+  x: 8, y: Y1, vx: 0, vy: 0, psi: 0, floor: 0,
+  mode: "stand",          // stand, walk, sit, fall, float
+  face: 1, turnT: 0,      // Umdrehen: kurz Blick zum Betrachter
+  walkPh: 0, walkV: 0,
+  land: 0,                // Hocke nach der Landung (s)
+  sitT: 0,                // 0 = steht, 1 = sitzt; dazwischen Übergang
+  still: 0, blink: 3, lookUp: 0, nextLook: 9, nextTurn: 11, breathPh: 0, lean: 0,
 };
 let lastG = { gx: 0, gy: 1 };
-const scarf = [], flakes = [], stars = [], puffs = [];
+const hair = [], scarf = [], flakes = [], stars = [], puffs = [];
+const lamp = { x: 0, y: 0, px: 0, py: 0, init: false };
 const rnd = (a, b) => a + Math.random() * (b - a);
-const STATE_NAMES = { stand: "steht", walk: "geht", fall: "fällt", float: "schwebt", sit: "sitzt" };
+const STATE_NAMES = { stand: "steht", walk: "geht", sit: "sitzt", fall: "fällt", float: "schwebt" };
 const FLOOR_ANG = [0, Math.PI / 2, Math.PI, -Math.PI / 2];
 const FLOOR_DIR = [[0, 1], [1, 0], [0, -1], [-1, 0]];
+const angDiff = (a, b) => Math.atan2(Math.sin(a - b), Math.cos(a - b));
 
 function gravity() {
   const th = tilt * Math.PI / 180, s = Math.cos(flat * Math.PI / 180);
   return { gx: Math.sin(th) * s, gy: Math.cos(th) * s };
 }
-const angDiff = (a, b) => Math.atan2(Math.sin(a - b), Math.cos(a - b));
 
-// ---------- Figur bewegen ----------
-const G = 38, TERM = 16, WALK_V = 3.2;
-function step(dt, g) {
-  t += dt;
-  const mag = Math.hypot(g.gx, g.gy);
-  const ga = Math.atan2(g.gx, g.gy);             // Richtung der Schwerkraft (0 = +y)
-  const change = Math.hypot(g.gx - lastG.gx, g.gy - lastG.gy);
-  lastG = g;
-  if (change > 0.0015) fig.still = 0; else fig.still += dt;
-
-  if (fig.floor >= 0) {
-    const [dx, dy] = FLOOR_DIR[fig.floor];
-    const press = (g.gx * dx + g.gy * dy);       // Anteil in den Boden
-    const along = g.gx * Math.cos(FLOOR_ANG[fig.floor]) - g.gy * Math.sin(FLOOR_ANG[fig.floor]); // Hangabtrieb nach "rechts"
-    if (mag < 0.3) { fig.floor = -1; fig.state = "float"; fig.vx = rnd(-0.5, 0.5); fig.vy = rnd(-0.5, 0.5); }
-    else if (press < mag * 0.4) { fig.floor = -1; fig.state = "fall"; }
-    else {
-      // bergab gehen, sanft anfahren und abbremsen
-      const want = Math.abs(along) > 0.3 * mag ? Math.sign(along) * WALK_V * Math.min(1, (Math.abs(along) / mag - 0.3) * 3 + 0.4) : 0;
-      fig.walkV += (want - fig.walkV) * Math.min(1, dt * 2.5);
-      if (Math.abs(fig.walkV) > 0.15) fig.face = Math.sign(fig.walkV);
-      const rx = Math.cos(FLOOR_ANG[fig.floor]), ry = -Math.sin(FLOOR_ANG[fig.floor]);   // "rechts" der Figur in der Matrix
-      fig.x += rx * fig.walkV * dt; fig.y += ry * fig.walkV * dt;
-      clampOnFloor();
-      fig.walkPh += Math.abs(fig.walkV) * dt * 1.4;
-      fig.squat = Math.max(0, fig.squat - dt);
-      if (fig.squat > 0) fig.state = "stand";
-      else if (Math.abs(fig.walkV) > 0.4) fig.state = "walk";
-      else if (fig.still > 14) fig.state = "sit";
-      else if (fig.state !== "sit" || fig.still < 0.5) fig.state = "stand";
-      // Ruhe: blinzeln, ab und zu umschauen
-      if (fig.state === "stand" || fig.state === "sit") {
-        fig.look -= dt;
-        if (fig.look < 0) { fig.face = -fig.face; fig.look = rnd(6, 12); }
-      }
-      // Drehung an die Bodenrichtung anschmiegen
-      fig.psi += angDiff(FLOOR_ANG[fig.floor], fig.psi) * Math.min(1, dt * 8);
-    }
-  } else {
-    // in der Luft: sanft fallen oder schweben, dabei mit der Schwerkraft drehen
-    if (mag < 0.3) {
-      fig.state = "float";
-      fig.vx += (Math.sin(t * 0.7) * 0.4 - fig.vx) * dt * 0.5;
-      fig.vy += (Math.cos(t * 0.5) * 0.4 - fig.vy) * dt * 0.5;
-      fig.psi += 0.25 * dt;
-    } else {
-      fig.state = "fall";
-      fig.vx += g.gx * G * dt; fig.vy += g.gy * G * dt;
-      const sp = Math.hypot(fig.vx, fig.vy);
-      if (sp > TERM) { fig.vx *= TERM / sp; fig.vy *= TERM / sp; }
-      fig.psi += angDiff(ga, fig.psi) * Math.min(1, dt * 4);
-    }
-    fig.x += fig.vx * dt; fig.y += fig.vy * dt;
-    // Landen auf der Wand, auf die die Schwerkraft zeigt; an anderen Wänden entlanggleiten
-    const land = (f) => {
-      const [dx, dy] = FLOOR_DIR[f];
-      return mag >= 0.3 && (g.gx * dx + g.gy * dy) > mag * 0.5;
-    };
-    const hit = [fig.y >= Y1, fig.x >= X1, fig.y <= Y0, fig.x <= X0];
-    for (let f = 0; f < 4; f++) {
-      if (!hit[f]) continue;
-      if (land(f)) {
-        fig.floor = f; fig.squat = 0.35 + Math.min(0.3, Math.hypot(fig.vx, fig.vy) * 0.02);
-        puff(f, Math.hypot(fig.vx, fig.vy));
-        fig.vx = fig.vy = 0; fig.walkV = 0; fig.still = 0;
-        clampOnFloor();
-        break;
-      }
-      if (f % 2 === 0) { fig.vy *= -0.2; } else { fig.vx *= -0.2; }
-    }
-    fig.x = Math.min(X1, Math.max(X0, fig.x)); fig.y = Math.min(Y1, Math.max(Y0, fig.y));
-    // Körper bleibt in der Nische: quer zur Fallrichtung Abstand halten
-    if (Math.abs(Math.sin(fig.psi)) < 0.7) fig.x = Math.min(X1 - 3.5, Math.max(X0 + 3.5, fig.x));
-    else fig.y = Math.min(Y1 - 3.5, Math.max(Y0 + 3.5, fig.y));
-  }
-  fig.blink -= dt; if (fig.blink < -0.14) fig.blink = rnd(2.5, 6);
-
-  stepScarf(dt, g, mag);
-  stepFlakes(dt, g, mag);
-  for (const p of puffs) { p.x += p.vx * dt; p.y += p.vy * dt; p.vx *= 1 - dt * 2; p.vy *= 1 - dt * 2; p.life -= dt; }
-  for (let i = puffs.length - 1; i >= 0; i--) if (puffs[i].life <= 0) puffs.splice(i, 1);
+// ---------- Welches Bild gerade? ----------
+function currentFrame() {
+  let head = "side";
+  if (fig.turnT > 0) head = "front";
+  else if (fig.blink < 0) head = fig.mode === "sit" && fig.lookUp > 0 ? "shut" : "blink";
+  else if (fig.lookUp > 0) head = "up";
+  if (fig.mode === "fall") return frame(fig.blink < 0 ? "blink" : "side", BODY_TUCK);
+  if (fig.mode === "float") return frame(head === "front" ? "front" : head, BODY_FLOAT);
+  if (fig.land > 0.12 || (fig.sitT > 0.15 && fig.sitT < 0.85)) return frame(head, BODY_SQUAT);
+  if (fig.sitT >= 0.85) return frame(head, BODY_SIT);
+  if (fig.mode === "walk") { const [to, le] = WALK[Math.floor(fig.walkPh) % 6]; return standFrame(head, to, le); }
+  if (Math.abs(fig.lean) > 0.12) return standFrame(head, "bal", "wide");
+  return standFrame(head, Math.sin(fig.breathPh) > 0.55 ? "breath" : "stand", "stand");
 }
-function clampOnFloor() {
-  const f = fig.floor;
-  if (f === 0) { fig.y = Y1; fig.x = Math.min(X1 - 3.5, Math.max(X0 + 3.5, fig.x)); }
-  if (f === 2) { fig.y = Y0; fig.x = Math.min(X1 - 3.5, Math.max(X0 + 3.5, fig.x)); }
-  if (f === 1) { fig.x = X1; fig.y = Math.min(Y1 - 3.5, Math.max(Y0 + 3.5, fig.y)); }
-  if (f === 3) { fig.x = X0; fig.y = Math.min(Y1 - 3.5, Math.max(Y0 + 3.5, fig.y)); }
-  if (Math.abs(fig.walkV) > 0) {
-    // an der Kante stehen bleiben
-    const atEdge = (f % 2 === 0) ? (fig.x <= X0 + 3.5 || fig.x >= X1 - 3.5) : (fig.y <= Y0 + 3.5 || fig.y >= Y1 - 3.5);
-    if (atEdge) fig.walkV *= 0.5;
-  }
+// Hand = am weitesten vorne liegende Haut unterhalb des Kopfes; davon hängt die Laterne
+function handOf(rows) {
+  let best = null;
+  for (let y = 7; y < rows.length; y++) for (let x = 0; x < FW; x++) if (rows[y][x] === "S" && (!best || x > best[0])) best = [x, y];
+  return best || [7, 10];
 }
-function puff(f, v) {
-  const [dx, dy] = FLOOR_DIR[f], n = 4 + Math.min(6, Math.floor(v / 3));
-  for (let i = 0; i < n; i++) {
-    const s = i % 2 ? 1 : -1, sp = rnd(1.5, 4);
-    puffs.push({ x: fig.x - dx * 0.5, y: fig.y - dy * 0.5, vx: -dy * s * sp - dx * rnd(0.5, 1.5), vy: dx * s * sp - dy * rnd(0.5, 1.5), life: rnd(0.5, 0.9) });
-  }
-}
-
-// ---------- Schal: Kette, die der Schwerkraft und der Bewegung folgt ----------
-const SEG = 7;
-function neck() {
-  // Hals relativ zum Fußpunkt (Figur lokal: x rechts, y nach unten), gedreht mit psi
-  const lx = -0.5 * fig.face, ly = -6.5 + (spriteFor() === "squat" || spriteFor() === "tuck" ? 2 : 0) + (spriteFor() === "sit" ? 1 : 0);
+// Sprite-Pixel (Mitte) -> Matrix, mit Drehung psi um den Fußpunkt
+function toWorld(sx, sy, h) {
+  const lx = (sx + 0.5 - FW / 2) * fig.face, ly = sy + 0.5 - h;
   const c = Math.cos(fig.psi), s = Math.sin(fig.psi);
   return [fig.x + lx * c + ly * s, fig.y - lx * s + ly * c];
 }
-function stepScarf(dt, g, mag) {
-  const [nx, ny] = neck();
-  if (!scarf.length) for (let i = 0; i < SEG; i++) scarf.push({ x: nx, y: ny + i, px: nx, py: ny + i });
-  scarf[0].x = nx; scarf[0].y = ny;
-  const wind = Math.sin(t * 0.9) * 0.6 + Math.sin(t * 2.3) * 0.25;
-  const ax = (mag < 0.3 ? Math.sin(t * 0.8) * 1.5 : g.gx * 14) + wind * Math.cos(fig.psi) * -fig.face;
-  const ay = (mag < 0.3 ? Math.cos(t * 0.6) * 1.5 : g.gy * 14) - wind * Math.sin(fig.psi) * -fig.face;
-  for (let i = 1; i < SEG; i++) {
-    const p = scarf[i], vx = (p.x - p.px) * 0.92, vy = (p.y - p.py) * 0.92;
-    p.px = p.x; p.py = p.y;
-    p.x += vx + ax * dt * dt; p.y += vy + ay * dt * dt;
+
+// ---------- Ablauf ----------
+const G = 38, TERM = 15, WALK_V = 2.6;
+function step(dt, g) {
+  t += dt;
+  const mag = Math.hypot(g.gx, g.gy), ga = Math.atan2(g.gx, g.gy);
+  const change = Math.hypot(g.gx - lastG.gx, g.gy - lastG.gy) / Math.max(dt, 1e-3);
+  lastG = g;
+  if (change > 0.08) fig.still = 0; else fig.still += dt;
+  fig.blink -= dt; if (fig.blink < -0.13) fig.blink = rnd(2.5, 6);
+  fig.turnT = Math.max(0, fig.turnT - dt);
+  fig.land = Math.max(0, fig.land - dt);
+  fig.breathPh += dt * (fig.mode === "sit" ? 1.6 : 2.1);
+
+  if (fig.floor >= 0) {
+    const [dx, dy] = FLOOR_DIR[fig.floor];
+    const press = g.gx * dx + g.gy * dy;
+    const rx = Math.cos(FLOOR_ANG[fig.floor]), ry = -Math.sin(FLOOR_ANG[fig.floor]);
+    const along = mag > 0.01 ? (g.gx * rx + g.gy * ry) / mag : 0;   // Hangabtrieb nach "rechts" der Figur
+    if (mag < 0.3) { leaveFloor("float"); }
+    else if (press < mag * 0.42) { leaveFloor("fall"); }
+    else {
+      // erst aufstehen, wenn sich etwas tut
+      const wantSit = fig.still > 15 && Math.abs(along) < 0.12;
+      fig.sitT += (wantSit ? 1 : -1) * dt / (wantSit ? 0.9 : 0.45);
+      fig.sitT = Math.min(1, Math.max(0, fig.sitT));
+      const canMove = fig.sitT === 0 && fig.land < 0.15;
+      fig.lean += (along - fig.lean) * Math.min(1, dt * 3);
+      let want = 0;
+      if (canMove && Math.abs(along) > 0.3) want = Math.sign(along) * WALK_V * Math.min(1.6, 0.5 + (Math.abs(along) - 0.3) * 2.5);
+      fig.walkV += (want - fig.walkV) * Math.min(1, dt * 2);
+      // in Richtung bergab schauen (mit kurzem Blick zum Betrachter beim Umdrehen)
+      if (Math.abs(along) > 0.12 && Math.sign(along) !== fig.face && fig.turnT === 0 && fig.sitT === 0) faceTo(Math.sign(along));
+      fig.x += rx * fig.walkV * dt; fig.y += ry * fig.walkV * dt;
+      if (clampOnFloor()) fig.walkV *= 0.6;
+      fig.walkPh += Math.abs(fig.walkV) * dt * 2.1;
+      fig.mode = fig.sitT >= 0.85 ? "sit" : Math.abs(fig.walkV) > 0.35 ? "walk" : "stand";
+      if (fig.mode !== "walk") fig.walkPh = 0;
+      // in Ruhe: zu den Sternen schauen, sich umsehen
+      const calm = fig.mode !== "walk" && Math.abs(along) < 0.12;
+      fig.lookUp = Math.max(0, fig.lookUp - dt);
+      if (calm) {
+        fig.nextLook -= dt; fig.nextTurn -= dt;
+        if (fig.nextLook < 0) { fig.lookUp = rnd(2, 4); fig.nextLook = rnd(9, 18); }
+        if (fig.nextTurn < 0 && fig.sitT === 0 && fig.lookUp === 0) { faceTo(-fig.face); fig.nextTurn = rnd(10, 20); }
+      }
+      fig.psi += angDiff(FLOOR_ANG[fig.floor], fig.psi) * Math.min(1, dt * 9);
+      if (Math.abs(angDiff(FLOOR_ANG[fig.floor], fig.psi)) < 0.02) fig.psi = FLOOR_ANG[fig.floor];
+    }
+  } else {
+    if (mag < 0.3) {
+      fig.mode = "float";
+      fig.vx += (Math.sin(t * 0.37) * 0.5 - fig.vx) * dt * 0.6;
+      fig.vy += (Math.cos(t * 0.29) * 0.5 - fig.vy) * dt * 0.6;
+      fig.psi += 0.22 * dt;
+    } else {
+      fig.mode = "fall";
+      fig.vx += g.gx * G * dt; fig.vy += g.gy * G * dt;
+      const sp = Math.hypot(fig.vx, fig.vy);
+      if (sp > TERM) { fig.vx *= TERM / sp; fig.vy *= TERM / sp; }
+      fig.psi += angDiff(ga, fig.psi) * Math.min(1, dt * 3.5);
+    }
+    fig.x += fig.vx * dt; fig.y += fig.vy * dt;
+    const hit = [fig.y >= Y1, fig.x >= X1, fig.y <= Y0, fig.x <= X0];
+    for (let f = 0; f < 4; f++) {
+      if (!hit[f]) continue;
+      const [dx, dy] = FLOOR_DIR[f];
+      if (mag >= 0.3 && g.gx * dx + g.gy * dy > mag * 0.5) {
+        const v = Math.hypot(fig.vx, fig.vy);
+        fig.floor = f; fig.land = 0.25 + Math.min(0.35, v * 0.025); fig.sitT = 0;
+        puff(f, v);
+        fig.vx = fig.vy = 0; fig.walkV = 0; fig.still = 0; fig.lean = 0;
+        clampOnFloor();
+        break;
+      }
+      if (f % 2 === 0) fig.vy *= -0.2; else fig.vx *= -0.2;
+    }
+    fig.x = Math.min(X1, Math.max(X0, fig.x)); fig.y = Math.min(Y1, Math.max(Y0, fig.y));
+    if (Math.abs(Math.sin(fig.psi)) < 0.7) fig.x = Math.min(X1 - 4.5, Math.max(X0 + 4.5, fig.x));
+    else fig.y = Math.min(Y1 - 4.5, Math.max(Y0 + 4.5, fig.y));
   }
-  for (let k = 0; k < 3; k++) for (let i = 1; i < SEG; i++) {
-    const a = scarf[i - 1], b = scarf[i], dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy) || 1, f = (d - 1) / d;
+
+  const rows = currentFrame();
+  stepChains(dt, g, mag, rows);
+  stepFlakes(dt, g, mag);
+  for (const p of puffs) { p.x += p.vx * dt; p.y += p.vy * dt; p.vx *= 1 - dt * 2.5; p.vy *= 1 - dt * 2.5; p.life -= dt; }
+  for (let i = puffs.length - 1; i >= 0; i--) if (puffs[i].life <= 0) puffs.splice(i, 1);
+}
+function leaveFloor(mode) {
+  fig.floor = -1; fig.mode = mode; fig.sitT = 0; fig.walkV = 0; fig.lookUp = 0;
+  if (mode === "float") { fig.vx = rnd(-0.4, 0.4); fig.vy = rnd(-0.4, 0.4); }
+}
+function faceTo(f) { fig.turnT = 0.2; setTimeout(() => { fig.face = f; }, 120); }
+function clampOnFloor() {
+  const f = fig.floor, m = 4.5;
+  const ox = fig.x, oy = fig.y;
+  if (f === 0) fig.y = Y1; if (f === 2) fig.y = Y0; if (f === 1) fig.x = X1; if (f === 3) fig.x = X0;
+  if (f % 2 === 0) fig.x = Math.min(X1 - m, Math.max(X0 + m, fig.x));
+  else fig.y = Math.min(Y1 - m, Math.max(Y0 + m, fig.y));
+  return (f % 2 === 0 && fig.x !== ox) || (f % 2 === 1 && fig.y !== oy);
+}
+function puff(f, v) {
+  const [dx, dy] = FLOOR_DIR[f], n = 4 + Math.min(8, Math.floor(v / 2.5));
+  for (let i = 0; i < n; i++) {
+    const s = i % 2 ? 1 : -1, sp = rnd(1.5, 4.5);
+    puffs.push({ x: fig.x - dx * 0.6, y: fig.y - dy * 0.6, vx: -dy * s * sp - dx * rnd(0.3, 1.5), vy: dx * s * sp - dy * rnd(0.3, 1.5), life: rnd(0.5, 1) });
+  }
+}
+
+// ---------- Haar, Schal, Laterne: Ketten und Pendel ----------
+function verletChain(ch, n, ax, ay, fx, fy, dt, damp, segLen) {
+  if (!ch.length) for (let i = 0; i < n; i++) ch.push({ x: ax, y: ay + i * segLen, px: ax, py: ay + i * segLen });
+  ch[0].x = ax; ch[0].y = ay; ch[0].px = ax; ch[0].py = ay;
+  for (let i = 1; i < n; i++) {
+    const p = ch[i], vx = (p.x - p.px) * damp, vy = (p.y - p.py) * damp;
+    p.px = p.x; p.py = p.y;
+    p.x += vx + fx * dt * dt; p.y += vy + fy * dt * dt;
+  }
+  for (let k = 0; k < 4; k++) for (let i = 1; i < n; i++) {
+    const a = ch[i - 1], b = ch[i], dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy) || 1, f = (d - segLen) / d;
     b.x -= dx * f; b.y -= dy * f;
     b.x = Math.min(X1 + 0.4, Math.max(X0 - 0.4, b.x)); b.y = Math.min(Y1 + 0.4, Math.max(Y0 - 0.4, b.y));
   }
+}
+function stepChains(dt, g, mag, rows) {
+  const h = rows.length;
+  const weight = mag < 0.3 ? 0 : 1;
+  const drift = (k) => [Math.sin(t * 0.8 + k) * 1.2, Math.cos(t * 0.6 + k) * 1.2];
+  // leichter Luftzug in der Nische
+  const wind = (Math.sin(t * 0.7) * 0.6 + Math.sin(t * 1.9) * 0.25) * -fig.face;
+  const wx = wind * Math.cos(fig.psi), wy = -wind * Math.sin(fig.psi);
+  const [hx, hy] = toWorld(1, 2, h);
+  const [d1x, d1y] = drift(0);
+  verletChain(hair, 5, hx, hy, weight ? g.gx * 16 + wx * 2 : d1x, weight ? g.gy * 16 + wy * 2 : d1y, dt, 0.9, 0.9);
+  const [sx, sy] = toWorld(2, 7, h);
+  const [d2x, d2y] = drift(2);
+  verletChain(scarf, 7, sx, sy, weight ? g.gx * 13 + wx * 4 : d2x, weight ? g.gy * 13 + wy * 4 : d2y, dt, 0.92, 1);
+  // Laterne: Pendel an der Hand
+  const [hxs, hys] = handOf(rows);
+  const [ax, ay] = toWorld(hxs, hys, h);
+  if (!lamp.init) { lamp.x = lamp.px = ax; lamp.y = lamp.py = ay + 2; lamp.init = true; }
+  const vx = (lamp.x - lamp.px) * 0.94, vy = (lamp.y - lamp.py) * 0.94;
+  lamp.px = lamp.x; lamp.py = lamp.y;
+  const [d3x, d3y] = drift(4);
+  lamp.x += vx + (weight ? g.gx * 30 : d3x * 0.5) * dt * dt;
+  lamp.y += vy + (weight ? g.gy * 30 : d3y * 0.5) * dt * dt;
+  const dx = lamp.x - ax, dy = lamp.y - ay, d = Math.hypot(dx, dy) || 1;
+  lamp.x = ax + dx / d * 2; lamp.y = ay + dy / d * 2;
+  lamp.hx = ax; lamp.hy = ay;
 }
 
 // ---------- Schnee ----------
 function stepFlakes(dt, g, mag) {
   for (const f of flakes) {
     const sway = Math.sin(t * f.w + f.p) * 0.6;
-    const vx = mag < 0.3 ? Math.sin(t * 0.3 + f.p) * 0.4 : g.gx * f.v + sway * g.gy;
-    const vy = mag < 0.3 ? Math.cos(t * 0.25 + f.p) * 0.4 : g.gy * f.v - sway * g.gx;
+    const vx = mag < 0.3 ? Math.sin(t * 0.3 + f.p) * 0.35 : g.gx * f.v + sway * g.gy;
+    const vy = mag < 0.3 ? Math.cos(t * 0.25 + f.p) * 0.35 : g.gy * f.v - sway * g.gx;
     f.x += vx * dt; f.y += vy * dt;
     if (f.x < X0) f.x += X1 - X0; if (f.x >= X1) f.x -= X1 - X0;
     if (f.y < Y0) f.y += Y1 - Y0; if (f.y >= Y1) f.y -= Y1 - Y0;
@@ -288,52 +366,63 @@ function put(x, y, c, a = 1) {
   const i = (y * MW + x) * 3; a = Math.min(1, a);
   for (let k = 0; k < 3; k++) led[i + k] = c[k] * a + led[i + k] * (1 - a);
 }
-function spriteFor() {
-  if (fig.state === "fall") return "tuck";
-  if (fig.state === "float") return "float";
-  if (fig.squat > 0) return "squat";
-  if (fig.state === "walk") return WALK[Math.floor(fig.walkPh) % 4];
-  if (fig.state === "sit") return "sit";
-  return "stand";
-}
-// Figur mit Drehung psi um den Fußpunkt zeichnen (nächster Nachbar)
-function drawFigure() {
-  let rows = P[spriteFor()];
-  if (fig.blink < 0) rows = [...HEAD_BLINK, ...rows.slice(HEAD.length)];
-  const h = rows.length, w = 7;
-  const c = Math.cos(fig.psi), s = Math.sin(fig.psi);
-  const R = 10;
-  for (let y = Math.floor(fig.y - R); y <= fig.y + R; y++) for (let x = Math.floor(fig.x - R); x <= fig.x + R; x++) {
-    const dx = x + 0.5 - fig.x, dy = y + 0.5 - fig.y;
-    // zurück in Figurkoordinaten
-    let lx = dx * c - dy * s, ly = dx * s + dy * c;
-    if (fig.face < 0) lx = -lx;
-    const sx = Math.floor(lx + w / 2), sy = Math.floor(ly + h);
-    if (sx < 0 || sx >= w || sy < 0 || sy >= h) continue;
-    const ch = rows[sy][sx];
-    if (ch !== ".") put(x, y, PAL[ch]);
+// Figur zeichnen: gedreht um den Fußpunkt, mit 5 Abtastpunkten je LED (sauberere Kanten)
+const SAMPLES = [[0.5, 0.5], [0.22, 0.22], [0.78, 0.22], [0.22, 0.78], [0.78, 0.78]];
+function drawFigure(rows) {
+  const h = rows.length, c = Math.cos(fig.psi), s = Math.sin(fig.psi);
+  const crisp = Math.abs(Math.sin(fig.psi * 2)) < 1e-6;
+  for (let y = Math.floor(fig.y - 12); y <= fig.y + 12; y++) for (let x = Math.floor(fig.x - 12); x <= fig.x + 12; x++) {
+    const hits = {};
+    let center = null, best = null;
+    for (let k = 0; k < (crisp ? 1 : SAMPLES.length); k++) {
+      const dx = x + SAMPLES[k][0] - fig.x, dy = y + SAMPLES[k][1] - fig.y;
+      let lx = dx * c - dy * s; const ly = dx * s + dy * c;
+      lx *= fig.face;
+      const sx = Math.floor(lx + FW / 2), sy = Math.floor(ly + h);
+      if (sx < 0 || sx >= FW || sy < 0 || sy >= h) continue;
+      const ch = rows[sy][sx];
+      if (ch === ".") continue;
+      if (k === 0) center = ch;
+      hits[ch] = (hits[ch] || 0) + 1;
+      if (!best || hits[ch] > hits[best]) best = ch;
+    }
+    if (!best) continue;
+    if (crisp || hits[best] >= 3 || (hits[best] >= 2 && center === best)) put(x, y, PAL[best]);
   }
 }
 function render() {
   led.fill(0);
-  // Himmel (gedämpfter Verlauf) und Sterne
   for (let y = Y0; y < Y1; y++) {
     const k = (y - Y0) / (Y1 - Y0);
     const col = SKY_TOP.map((v, i) => v + (SKY_BOT[i] - v) * k);
     for (let x = X0; x < X1; x++) put(x, y, col);
   }
-  for (const st of stars) put(st.x, st.y, STAR, 0.5 + 0.5 * Math.sin(t * st.f + st.p));
-  // Fels mit Schnee auf den Kanten, die zur Nische zeigen
+  for (const st of stars) put(st.x, st.y, STAR, 0.45 + 0.55 * Math.abs(Math.sin(t * st.f + st.p)));
   for (let y = 0; y < MH; y++) for (let x = 0; x < MW; x++) {
     if (!isRock(x, y)) continue;
     const edge = !isRock(x + 1, y) || !isRock(x - 1, y) || !isRock(x, y + 1) || !isRock(x, y - 1);
     put(x, y, edge ? SNOW : ((x * 3 + y * 5) % 7 === 0 ? ROCK2 : ROCK));
   }
-  for (const f of flakes) put(f.x, f.y, SNOWFLAKE, f.a);
-  // Schal hinter der Figur
-  for (let i = SEG - 1; i >= 1; i--) put(scarf[i].x, scarf[i].y, PAL.A.map((v) => v * (1 - i * 0.07)));
-  drawFigure();
-  for (const p of puffs) put(p.x, p.y, SNOW, p.life * 1.4);
+  for (const f of flakes) put(f.x, f.y, FLAKE, f.a);
+  // hinter der Figur: Pferdeschwanz und Schalende
+  for (let i = hair.length - 1; i >= 1; i--) put(hair[i].x, hair[i].y, i > 2 ? PAL.h : PAL.H);
+  for (let i = scarf.length - 1; i >= 1; i--) put(scarf[i].x, scarf[i].y, i % 3 === 2 ? PAL.a : PAL.A);
+  drawFigure(currentFrame());
+  // Laterne vor der Figur: Bügel und Glas
+  put((lamp.x + lamp.hx) / 2, (lamp.y + lamp.hy) / 2, CAP, 0.8);
+  put(lamp.x, lamp.y, CORE);
+  for (const p of puffs) put(p.x, p.y, SNOW, p.life * 1.3);
+  // warmes Licht: leicht flackernd, fällt nach außen ab
+  const fl = 0.85 + 0.08 * Math.sin(t * 7.3) + 0.05 * Math.sin(t * 13.1 + 1) + 0.04 * Math.sin(t * 2.1);
+  const R = 6.5;
+  for (let y = Math.floor(lamp.y - R); y <= lamp.y + R; y++) for (let x = Math.floor(lamp.x - R); x <= lamp.x + R; x++) {
+    if (x < 0 || y < 0 || x >= MW || y >= MH) continue;
+    const d = Math.hypot(x + 0.5 - lamp.x, y + 0.5 - lamp.y);
+    if (d >= R) continue;
+    const L = Math.pow(1 - d / R, 1.6) * fl * 0.42, i = (y * MW + x) * 3;
+    for (let k = 0; k < 3; k++) led[i + k] = Math.min(255, led[i + k] * (1 + L * 0.9) + WARM[k] * L * 0.35);
+  }
+  put(lamp.x, lamp.y, CORE.map((v) => v * fl));
 }
 
 // ---------- Ausgabe ----------
@@ -364,13 +453,30 @@ function draw() {
   }
 }
 
+// ---------- Bildersatz ----------
+function sheet() {
+  const list = [
+    ["Stehen", standFrame("side", "stand", "stand")], ["Ausatmen", standFrame("side", "breath", "stand")],
+    ["Blinzeln", standFrame("blink", "stand", "stand")], ["Umdrehen", standFrame("front", "stand", "stand")],
+    ["Sterne", standFrame("up", "stand", "stand")], ["Balance", standFrame("side", "bal", "wide")],
+    ...WALK.map(([to, le], i) => ["Gehen " + (i + 1), standFrame("side", to, le)]),
+    ["Hocke", frame("side", BODY_SQUAT)], ["Sitzen", frame("up", BODY_SIT)], ["Dösen", frame("shut", BODY_SIT)],
+    ["Fallen", frame("side", BODY_TUCK)], ["Schweben", frame("side", BODY_FLOAT)],
+  ];
+  document.getElementById("frames").innerHTML = list.map(([n], i) => `<div class="frame"><canvas id="fr${i}" width="9" height="15"></canvas>${n}</div>`).join("");
+  list.forEach(([, rows], i) => {
+    const c = document.getElementById("fr" + i).getContext("2d"), oy = 15 - rows.length;
+    rows.forEach((row, y) => [...row].forEach((ch, x) => { if (ch === ".") return; c.fillStyle = `rgb(${PAL[ch]})`; c.fillRect(x, oy + y, 1, 1); }));
+  });
+}
+
 // ---------- Bedienung ----------
 const $ = (id) => document.getElementById(id);
 const STATE_INFO = [
-  ["stand", "atmet, blinzelt, schaut sich um"],
+  ["stand", "atmet, blinzelt, schaut zu den Sternen"],
   ["sit", "nach einer Weile ohne Bewegung"],
   ["walk", "schräg gehalten, langsam bergab"],
-  ["fall", "umgedreht, dreht sich im Fallen mit"],
+  ["fall", "umgedreht, rollt sich ein und dreht mit"],
   ["float", "flach gelegt, schwerelos"],
 ];
 $("states").innerHTML = STATE_INFO.map(([k, d]) => `<li id="s-${k}"><b>${STATE_NAMES[k]}</b><span>${d}</span></li>`).join("");
@@ -380,10 +486,9 @@ function setTilt(v, fromSlider) {
   if (!fromSlider) $("tilt").value = Math.round(v);
   $("tilt-out").textContent = Math.round(v) + "°";
 }
-// Knöpfe drehen sanft statt zu springen
 let turnTo = null;
-function turn(v) { setSpin(false); turnTo = v; }
 function setSpin(on) { spin = on; $("spin").setAttribute("aria-pressed", on); }
+function turn(v) { setSpin(false); turnTo = v; }
 $("tilt").oninput = (e) => { turnTo = null; setSpin(false); setTilt(+e.target.value, true); };
 $("flat").oninput = (e) => { flat = +e.target.value; $("flat-out").textContent = flat + "°"; };
 $("bright").oninput = (e) => { bright = +e.target.value / 100; $("bright-out").textContent = e.target.value + " %"; };
@@ -408,12 +513,12 @@ const ro = new ResizeObserver(() => { layout(); draw(); });
 ro.observe(stage);
 
 // ---------- Start ----------
-for (let i = 0; i < 9; i++) stars.push({ x: Math.floor(rnd(X0, X1)), y: Math.floor(rnd(Y0 + 1, Y1 - 12)), f: rnd(0.3, 1.1), p: rnd(0, 6) });
-for (let i = 0; i < 22; i++) flakes.push({ x: rnd(X0, X1), y: rnd(Y0, Y1), v: rnd(1.5, 3.5), w: rnd(0.5, 1.5), p: rnd(0, 6), a: rnd(0.4, 1) });
-layout(); setTilt(0);
+for (let i = 0; i < 9; i++) stars.push({ x: Math.floor(rnd(X0, X1)), y: Math.floor(rnd(Y0 + 1, Y1 - 16)), f: rnd(0.3, 1.1), p: rnd(0, 6) });
+for (let i = 0; i < 20; i++) flakes.push({ x: rnd(X0, X1), y: rnd(Y0, Y1), v: rnd(1.5, 3.2), w: rnd(0.5, 1.5), p: rnd(0, 6), a: rnd(0.35, 0.9) });
+sheet(); layout(); setTilt(0);
 const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 let last = performance.now(), shown = "";
-function frame(now) {
+function tick(now) {
   const dt = Math.min(0.05, (now - last) / 1000); last = now;
   if (spin && !reduce) setTilt(tilt + 12 * dt);
   if (turnTo !== null) {
@@ -423,14 +528,14 @@ function frame(now) {
   }
   step(dt, gravity());
   render(); draw();
-  if (shown !== fig.state) {
-    shown = fig.state;
-    $("state").textContent = STATE_NAMES[fig.state];
-    for (const k of Object.keys(STATE_NAMES)) $("s-" + k).classList.toggle("on", k === fig.state);
+  if (shown !== fig.mode) {
+    shown = fig.mode;
+    $("state").textContent = STATE_NAMES[fig.mode];
+    for (const k of Object.keys(STATE_NAMES)) $("s-" + k).classList.toggle("on", k === fig.mode);
   }
-  requestAnimationFrame(frame);
+  requestAnimationFrame(tick);
 }
-requestAnimationFrame(frame);
+requestAnimationFrame(tick);
 }
 </script>
 </body>
