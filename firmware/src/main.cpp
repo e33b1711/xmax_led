@@ -27,7 +27,7 @@
 #include "net.h"
 #include "updater.h"
 
-enum Overlay : uint8_t { OV_NONE, OV_BRIGHT, OV_DURATION, OV_SEARCH };
+enum Overlay : uint8_t { OV_NONE, OV_BRIGHT, OV_DURATION, OV_SEARCH, OV_MODE };
 static Overlay overlay = OV_NONE;
 static uint32_t overlayUntil = 0, testUntil = 0;
 static bool streamImu = false, streamTouch = false;
@@ -37,7 +37,7 @@ static uint32_t simUs = 0;   // Rechenzeit der Simulation je Bild (geglättet), 
 static const uint8_t N_MODES = 3;
 static const char *MODE_NAMES[N_MODES] = {"Sanduhr", "Lavalampe", "Demo"};
 static const uint32_t DEMO_MS = 90000;
-static const uint8_t DEMO_SCENES[] = {0, 1, 2};   // Sanduhr, Lavalampe, Engel
+static const uint8_t DEMO_SCENES[] = {2, 0, 1};   // Engel zuerst (sonst sieht die Demo anfangs aus wie die Sanduhr), dann Sanduhr, Lavalampe
 static uint8_t demoIdx = 0;
 static uint32_t demoSince = 0;
 
@@ -80,6 +80,8 @@ static void drawOverlay() {
     Leds::barH(y0 + 4, f, CRGB(255, 200, 120));
   } else if (overlay == OV_DURATION) {
     Leds::number(settings.durationS() / 60, y0 + 1, CRGB(255, 150, 30));
+  } else if (overlay == OV_MODE) {
+    Leds::number(settings.mode + 1, y0 + 1, CRGB(120, 200, 255));   // 1 Sanduhr, 2 Lavalampe, 3 Demo
   } else if (overlay == OV_SEARCH) {
     int k = (millis() / 150) % MATRIX_W;
     Leds::set(k, y0 + 3, CRGB(40, 120, 255));
@@ -220,6 +222,7 @@ void loop() {
       demoIdx = 0;
       demoSince = millis();
       enterScene(scene());
+      showOverlay(OV_MODE, 1500);
       Serial.printf("Betriebsart: %s\n", MODE_NAMES[settings.mode]);
       break;
     case Touch::B_LONG:
