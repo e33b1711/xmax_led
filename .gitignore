@@ -2,3 +2,8 @@
 *.pem
 *.der
 /build/
+
+# Packaging: printable PDFs and renderings come from verpackung/tools/export.sh
+/verpackung/**/druck/
+/verpackung/**/renderings/
+/verpackung/AUFTRAG.md

@@ -1,0 +1,602 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Weihnachtsflipper – Verpackung</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=Inter:wght@400;500;600;700&family=UnifrakturMaguntia&display=block" rel="stylesheet">
+<style id="pagesize"></style>
+<style>
+/*
+VOICE: Seriöse Elektronik-Verpackung, augenzwinkernd, mit bayrischem Einschlag.
+IDEA: Ein Produktkarton aus dem Elektronikmarkt – nur für ein Einzelstück aus der Hobbywerkstatt.
+PICTURE: Die Schachtel selbst, in 3D drehbar; daneben Zuschnitt und Druckbögen.
+COLOUR and TYPE: Tannengrün, Creme, Weihnachtsrot, Sand-Bernstein der LEDs, weiß-blaue Rauten; Archivo breit + Inter, Fraktur nur fürs Siegel.
+LAYOUT: Steuerleiste links, Bühne rechts; schmal: Bühne oben, Steuerung darunter.
+*/
+:root{color-scheme:dark;--bg:#081d16;--panel:#0d2a20;--line:#1f4a3a;--ink:#f5eedc;--mute:#b9c4b5;--red:#d23a31;--sand:#ffa62b}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+header{display:flex;flex-wrap:wrap;align-items:center;gap:12px 24px;padding:14px max(2vw,16px);border-bottom:1px solid var(--line)}
+header h1{margin:0;font:800 22px/1 Archivo,sans-serif;font-stretch:115%}
+header h1 small{font:500 13px Inter,sans-serif;color:var(--mute);margin-left:10px;font-stretch:100%}
+nav{display:flex;gap:6px;flex-wrap:wrap;margin-left:auto}
+nav button,.btn{font:600 14px Inter,sans-serif;color:var(--ink);background:transparent;border:1px solid var(--line);border-radius:999px;padding:10px 16px;min-height:44px;cursor:pointer}
+nav button[aria-pressed=true]{background:var(--ink);color:#0b241b;border-color:var(--ink)}
+.btn.primary{background:var(--red);border-color:var(--red)}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--sand);outline-offset:2px}
+main{display:flex;flex-wrap:wrap;min-height:calc(100vh - 74px)}
+aside{flex:1 1 280px;max-width:340px;padding:20px max(2vw,16px);border-right:1px solid var(--line);display:flex;flex-direction:column;gap:18px}
+.stage-wrap{flex:999 1 560px;position:relative;overflow:auto}
+fieldset{border:0;margin:0;padding:0;display:grid;gap:10px}
+legend{font-weight:700;margin-bottom:8px;font-size:14px}
+label{display:grid;grid-template-columns:1fr 110px;align-items:center;gap:10px;font-size:14px;color:var(--mute)}
+label.chk{grid-template-columns:24px 1fr}
+input,select{font:16px Inter,sans-serif;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:8px 10px;min-height:40px;width:100%}
+input[type=checkbox]{width:20px;height:20px;min-height:0;accent-color:var(--red)}
+.hint{font-size:13px;color:var(--mute);margin:0}
+.hint b{color:var(--ink)}
+/* 3D */
+#v3d{height:100%;min-height:620px;display:grid;place-items:center;background:radial-gradient(ellipse at 50% 38%,#1b4a3a 0%,#0b241b 55%,#06150f 100%);touch-action:none;cursor:grab;user-select:none;position:relative}
+#v3d:active{cursor:grabbing}
+.scene{perspective:2600px;width:10px;height:10px;position:relative}
+.box{position:absolute;left:0;top:0;transform-style:preserve-3d}
+.face{position:absolute;left:0;top:0;backface-visibility:hidden;overflow:hidden;box-shadow:inset 0 0 0 1px rgba(255,255,255,.07)}
+.face svg{display:block;width:100%;height:100%}
+.face .shade{position:absolute;inset:0;pointer-events:none}
+.floor{position:absolute;left:50%;border-radius:50%;background:radial-gradient(closest-side,rgba(0,0,0,.6),rgba(0,0,0,0));transform:translateX(-50%);pointer-events:none}
+.views{position:absolute;left:16px;bottom:16px;display:flex;gap:6px;flex-wrap:wrap}
+.views button{font:600 13px Inter,sans-serif;color:var(--ink);background:rgba(8,29,22,.75);border:1px solid var(--line);border-radius:999px;padding:8px 14px;min-height:40px;cursor:pointer}
+.dims{position:absolute;right:16px;top:14px;font:600 13px Inter,sans-serif;color:var(--mute)}
+/* Bögen */
+#vsheets{padding:24px;display:flex;flex-wrap:wrap;gap:24px;align-items:flex-start;align-content:flex-start;background:#3b3f3c;min-height:100%}
+.sheet{background:#fff;box-shadow:0 6px 24px rgba(0,0,0,.45);position:relative;overflow:hidden;flex:none}
+.sheet svg{display:block;width:100%;height:100%}
+.sheetlabel{position:absolute;left:0;right:0;bottom:-22px;font-size:12px;color:#ddd;text-align:center}
+.sheetbox{position:relative;margin-bottom:22px}
+.sum{width:100%;color:#eee;font-size:14px;margin:0 0 4px}
+[hidden]{display:none!important}
+body.clean header,body.clean aside,body.clean .views,body.clean .dims{display:none}
+body.clean main{min-height:100vh}
+body.clean #v3d{min-height:100vh}
+@media(max-width:700px){aside{max-width:none;border-right:0;border-top:1px solid var(--line);order:2}#v3d{min-height:480px}}
+@media print{
+  body{background:#fff}
+  header,aside,#v3d,.views,.dims,.sum,.sheetlabel{display:none!important}
+  main,.stage-wrap,#vsheets{display:block;padding:0;margin:0;background:none;overflow:visible}
+  .sheetbox{margin:0}
+  .sheet svg{width:auto;height:auto}
+  .sheet{box-shadow:none;break-after:page;page-break-after:always}
+  .sheetbox:last-child .sheet{break-after:auto;page-break-after:auto}
+}
+</style>
+</head>
+<body>
+<header>
+  <h1>Weihnachtsflipper <small>Verpackung · Modell 2026</small></h1>
+  <nav aria-label="Ansicht">
+    <button type="button" data-view="3d" aria-pressed="true">3D-Ansicht</button>
+    <button type="button" data-view="die" aria-pressed="false">Faltschachtel-Zuschnitt</button>
+    <button type="button" data-view="faces" aria-pressed="false">Einzelseiten zum Aufkleben</button>
+  </nav>
+</header>
+<main>
+  <aside>
+    <fieldset>
+      <legend>Innenmaß des Geräts</legend>
+      <label for="w">Breite (cm)<input id="w" type="number" step="0.5" min="5" max="60" value="16"></label>
+      <label for="h">Höhe (cm)<input id="h" type="number" step="0.5" min="5" max="80" value="32"></label>
+      <label for="d">Tiefe (cm)<input id="d" type="number" step="0.5" min="2" max="30" value="5"></label>
+      <label for="z">Luft je Maß (mm)<input id="z" type="number" step="1" min="0" max="20" value="3"></label>
+      <p class="hint">Die Schachtel wird um die Luft größer als das Gerät. Die Gestaltung passt sich an.</p>
+    </fieldset>
+    <fieldset>
+      <legend>Für wen?</legend>
+      <label for="nr">Gerät<select id="nr"></select></label>
+      <label for="total">Stückzahl<input id="total" type="number" min="1" max="99" value="4"></label>
+      <label for="name">Name<input id="name" type="text" placeholder="optional" autocomplete="off"></label>
+    </fieldset>
+    <fieldset id="printopts">
+      <legend>Druck</legend>
+      <label for="paper">Papier<select id="paper">
+        <option value="A4">A4</option><option value="A3">A3</option><option value="A2">A2</option>
+        <option value="A1">A1</option><option value="A0">A0</option><option value="P5070">50 × 70 cm</option>
+      </select></label>
+      <label class="chk" for="lines"><input id="lines" type="checkbox" checked>Schnitt- und Faltlinien</label>
+      <label class="chk" for="guide"><input id="guide" type="checkbox" checked>Klebe- und Blatt-Hinweise</label>
+      <button type="button" class="btn primary" id="print">Drucken / als PDF sichern</button>
+      <p class="hint" id="printhint"></p>
+    </fieldset>
+    <p class="hint"><b>Druck-Tipp:</b> in Originalgröße drucken („Tatsächliche Größe“, nicht „An Seite anpassen“). Auf jedem Blatt steht ein 5-cm-Prüfmaß.</p>
+  </aside>
+  <div class="stage-wrap">
+    <div id="v3d" aria-label="Schachtel in 3D, mit der Maus oder dem Finger drehen" role="img">
+      <div class="floor" id="floor"></div>
+      <div class="scene" id="scene"><div class="box" id="box"></div></div>
+      <div class="dims" id="dims"></div>
+      <div class="views">
+        <button type="button" data-cam="-12,-28">Schräg vorne</button>
+        <button type="button" data-cam="-6,0">Vorne</button>
+        <button type="button" data-cam="-12,152">Hinten</button>
+        <button type="button" data-cam="-62,-20">Von oben</button>
+        <button type="button" data-cam="58,-20">Boden</button>
+        <button type="button" id="spin" aria-pressed="false">Drehen</button>
+      </div>
+    </div>
+    <div id="vsheets" hidden></div>
+  </div>
+</main>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs id="sharedDefs"></defs></svg>
+<script>
+{
+// ---------- Farben & Schriften ----------
+const C={tanne:'#0f3a2c',tanneD:'#0a2a20',cream:'#f5eedc',red:'#c8312b',redD:'#9e231e',sand:'#ffa62b',blue:'#1a7cc2',ink:'#0c2b20',gold:'#e8b04a'};
+const FH="Archivo,'Arial Black',Arial,sans-serif",FB="Inter,Arial,sans-serif",FK="UnifrakturMaguntia,serif";
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const P={};
+function readP(){
+  const n=(id,def)=>{const v=parseFloat($(id).value);return isFinite(v)&&v>0?v:def};
+  const z=Math.max(0,parseFloat($('z').value)||0);
+  P.W=n('w',16)*10+z;P.H=n('h',32)*10+z;P.D=n('d',5)*10+z;P.z=z;
+  P.inner=[n('w',16),n('h',32),n('d',5)];
+  P.total=Math.max(1,Math.round(n('total',4)));
+  P.nr=$('nr').value;P.name=$('name').value.trim();
+  P.paper=$('paper').value;P.lines=$('lines').checked;P.guide=$('guide').checked;
+}
+function fillNr(){
+  const t=Math.max(1,Math.round(parseFloat($('total').value)||4)),cur=$('nr').value||'1';
+  let o='';for(let i=1;i<=t;i++)o+=`<option value="${i}">Nr. ${i}</option>`;
+  o+='<option value="P">Prototyp</option>';
+  $('nr').innerHTML=o;$('nr').value=[...$('nr').options].some(x=>x.value===cur)?cur:'1';
+}
+const serial=()=>P.nr==='P'?'Prototyp':`Nr. ${P.nr} von ${P.total}`;
+const cm=v=>(Math.round(v*2)/2).toLocaleString('de-DE');
+
+// ---------- kleine SVG-Helfer ----------
+const T=(x,y,s,txt,o={})=>`<text x="${x}" y="${y}" font-size="${s}" font-family="${o.f||FB}" font-weight="${o.w||400}" fill="${o.c||C.cream}"${o.a?` text-anchor="${o.a}"`:''}${o.ls?` letter-spacing="${o.ls}"`:''}${o.op?` opacity="${o.op}"`:''}${o.st?` style="font-stretch:${o.st}%"`:''}${o.tl?` textLength="${o.tl}" lengthAdjust="spacingAndGlyphs"`:''}>${txt}</text>`;
+const lines=(x,y,s,lh,arr,o)=>arr.map((t,i)=>T(x,y+i*lh,s,t,o)).join('');
+function icon(n,x,y,s,col){
+  const sw=1.8,g=`<g transform="translate(${x} ${y}) scale(${s/24})" fill="none" stroke="${col}" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round">`;
+  const p={
+    hut:'<path d="M2 16.5c3 2 17 2 20 0"/><path d="M5.5 16.2 7 9.5c.4-1.8 2.6-2.8 5-2.8s4.6 1 5 2.8l1.5 6.7"/><path d="M6.6 12.4c3.5 1 7.3 1 10.8 0"/><path d="M15.5 7.4c1.5-3 3.6-4.6 6-5-1.2 2.6-3 4.4-5.2 5.6"/>',
+    blitz:'<path d="M13.5 2 5 13.5h6L9.5 22 19 9.8h-6.2L13.5 2z"/>',
+    neu:'<path d="M20 12a8 8 0 1 1-2.6-5.9"/><path d="M20 3.5v4.6h-4.6"/><path d="M12 8v4.3l2.8 1.8"/>',
+    staub:'<path d="M19.5 3.5 12 12"/><path d="M9.3 10.2l4.6 4.2c-.6 3-2.6 5.2-5.6 6.1L3.5 16c2.6-.9 4.700-2.900 5.800-5.800z"/><path d="M6.400 18.700l1.900-2.300M17 17.500h.01M20 14.500h.01M19.500 20h.01"/>',
+    tasten:'<rect x="2.5" y="6" width="19" height="12" rx="3"/><circle cx="8.5" cy="12" r="2.6"/><circle cx="15.5" cy="12" r="2.6"/>',
+    pfeil:'<path d="M12 21V3"/><path d="M6 9l6-6 6 6"/>',
+    wlan:'<path d="M2.5 9a14 14 0 0 1 19 0"/><path d="M5.8 12.6a9 9 0 0 1 12.4 0"/><path d="M9 16a4.4 4.4 0 0 1 6 0"/><circle cx="12" cy="19.2" r=".9" fill="currentColor"/>',
+    mond:'<path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5z"/>',
+    schild:'<path d="M12 2.5 4 5.5v6c0 5 3.4 8.6 8 10 4.6-1.4 8-5 8-10v-6l-8-3z"/><path d="m8.5 12 2.5 2.5 4.5-5"/>',
+  }[n];
+  return g+p+'</g>';
+}
+
+// ---------- LED-Matrix wie in der Firmware (sand.cpp: buildGlass) ----------
+function glass(H){
+  const W=16,inside=[],wall=[],q=H/4;
+  for(let y=0;y<H;y++){const d=Math.abs(y+.5-H/2);let hw=1+6*Math.pow(Math.min(1,(d-.5)/q),.75);
+    if(d>H/2-1.5)hw-=1.5;else if(d>H/2-2.5)hw-=.5;
+    for(let x=0;x<W;x++)inside[y*W+x]=Math.abs(x+.5-W/2)<hw?1:0;}
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++){if(inside[y*W+x])continue;let n=0;
+    for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++){const u=x+a,v=y+b;if(u>=0&&v>=0&&u<W&&v<H&&inside[v*W+u])n=1}
+    wall[y*W+x]=n;}
+  return{inside,wall};
+}
+function sandState(){
+  const H=32,W=16,{inside,wall}=glass(H);let seed=7;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
+  const sand=new Array(W*H).fill(0);
+  let upper=0;for(let i=0;i<W*H/2;i++)upper+=inside[i];
+  const total=Math.round(upper*.8),top=Math.round(total*.55),bot=total-top-3;
+  // oben: Sand liegt unten im oberen Kolben, mit Trichter in der Mitte
+  let left=top;
+  for(let y=H/2-1;y>=0&&left>0;y--){const row=[];for(let x=0;x<W;x++)if(inside[y*W+x])row.push(x);
+    row.sort((a,b)=>Math.abs(b+.5-W/2)-Math.abs(a+.5-W/2));
+    const k=Math.min(left,row.length),crater=y>=H/2-4?0:Math.min(k,row.length)<row.length;
+    row.slice(0,k).forEach(x=>{if(!(y===H/2-1&&Math.abs(x+.5-W/2)<1))sand[y*W+x]=1});left-=k;}
+  // unten: Hügel
+  left=bot;
+  for(let y=H-1;y>=H/2&&left>0;y--){const row=[];for(let x=0;x<W;x++)if(inside[y*W+x])row.push(x);
+    row.sort((a,b)=>Math.abs(a+.5-W/2)-Math.abs(b+.5-W/2));
+    const k=Math.min(left,row.length);row.slice(0,k).forEach(x=>sand[y*W+x]=1);left-=k;}
+  // Rieseln am Hals
+  [[7,H/2],[8,H/2+2],[7,H/2+4],[8,H/2+7]].forEach(([x,y])=>{if(inside[y*W+x])sand[y*W+x]=1});
+  const shade=[];for(let i=0;i<W*H;i++)shade[i]=200+Math.floor(rnd()*56);
+  return{W,H,inside,wall,sand,shade};
+}
+const SAND=sandState();
+function ledDevice(id,x,y,pitch){
+  const {W,H,wall,sand,shade}=SAND,fr=pitch*1.1,bw=W*pitch+2*fr,bh=H*pitch+2*fr;
+  let dots='',glow='';
+  for(let r=0;r<H;r++)for(let c=0;c<W;c++){const i=r*W+c,cx=x+fr+(c+.5)*pitch,cy=y+fr+(r+.5)*pitch;
+    if(sand[i]){const s=shade[i]/255,col=`rgb(${Math.round(255*s)},${Math.round(150*s)},${Math.round(30*s)})`;
+      dots+=`<rect x="${(cx-pitch*.42).toFixed(2)}" y="${(cy-pitch*.42).toFixed(2)}" width="${(pitch*.84).toFixed(2)}" height="${(pitch*.84).toFixed(2)}" rx="${pitch*.18}" fill="${col}"/>`;
+      glow+=`<rect x="${(cx-pitch*.5).toFixed(2)}" y="${(cy-pitch*.5).toFixed(2)}" width="${pitch}" height="${pitch}" fill="${col}"/>`;}
+    else if(wall[i])dots+=`<rect x="${(cx-pitch*.36).toFixed(2)}" y="${(cy-pitch*.36).toFixed(2)}" width="${(pitch*.72).toFixed(2)}" height="${(pitch*.72).toFixed(2)}" rx="${pitch*.16}" fill="#2c4a7a"/>`;
+    else dots+=`<circle cx="${cx.toFixed(2)}" cy="${cy.toFixed(2)}" r="${(pitch*.16).toFixed(2)}" fill="${SAND.inside[i]?'#1c232b':'#12171c'}"/>`;}
+  return `<defs><filter id="${id}g" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="${pitch*.9}"/></filter>
+  <linearGradient id="${id}f" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3a3f46"/><stop offset=".5" stop-color="#121519"/><stop offset="1" stop-color="#050607"/></linearGradient></defs>
+  <ellipse cx="${x+bw/2}" cy="${y+bh*.55}" rx="${bw*.95}" ry="${bh*.42}" fill="${C.sand}" opacity=".13" filter="url(#${id}g)"/>
+  <rect x="${x+2}" y="${y+4}" width="${bw}" height="${bh}" rx="${pitch*.8}" fill="#000" opacity=".45" filter="url(#${id}g)"/>
+  <rect x="${x}" y="${y}" width="${bw}" height="${bh}" rx="${pitch*.8}" fill="url(#${id}f)"/>
+  <rect x="${x+fr*.55}" y="${y+fr*.55}" width="${bw-fr*1.1}" height="${bh-fr*1.1}" rx="${pitch*.4}" fill="#07090b"/>
+  <g filter="url(#${id}g)" opacity=".9">${glow}</g>${dots}
+  <path d="M${x+fr*.55} ${y+fr*.55}h${bw*.42}l${-bw*.3} ${bh*.5}z" fill="#fff" opacity=".05"/>`;
+}
+
+// ---------- Muster ----------
+function rauten(id,x,y,w,h,s=5){
+  return `<defs><pattern id="${id}" width="${2*s}" height="${1.2*s}" patternUnits="userSpaceOnUse" patternTransform="translate(${x} ${y}) skewX(-28)">
+  <rect width="${2*s}" height="${1.2*s}" fill="#fff"/><path d="M0 ${.6*s}L${s} 0L${2*s} ${.6*s}L${s} ${1.2*s}z" fill="${C.blue}"/></pattern></defs>
+  <rect x="${x}" y="${y}" width="${w}" height="${h}" fill="url(#${id})"/>`;
+}
+function snow(id,w,h,n,op){let s=11,o='';const r=()=>(s=(s*16807)%2147483647)/2147483647;
+  for(let i=0;i<n;i++)o+=`<circle cx="${(r()*w).toFixed(1)}" cy="${(r()*h).toFixed(1)}" r="${(.25+r()*.55).toFixed(2)}"/>`;
+  return `<g fill="#fff" opacity="${op}">${o}</g>`;}
+function barcode(x,y,w,h){let o='',s=5,cx=x;const r=()=>(s=(s*48271)%2147483647)/2147483647;
+  while(cx<x+w-1){const bw=[.33,.33,.66,1][Math.floor(r()*4)];o+=`<rect x="${cx.toFixed(2)}" y="${y}" width="${bw}" height="${h}"/>`;cx+=bw+[.33,.66,.33,1][Math.floor(r()*4)];}
+  return `<rect x="${x-2}" y="${y-2}" width="${w+4}" height="${h+8}" fill="#fff"/><g fill="#111">${o}</g>`+T(x+w/2,y+h+4.6,3,'4 2612 2026 512 0',{a:'middle',c:'#111',f:FB,w:500,ls:.3});}
+function weee(x,y,s,col){return `<g transform="translate(${x} ${y}) scale(${s/24})" fill="none" stroke="${col}" stroke-width="1.6" stroke-linecap="round"><path d="M6 6h12l-1.2 14H7.2z"/><path d="M4.5 6h15M10 3.5h4"/><path d="M3 3l18 19M21 3 3 22"/></g>`;}
+
+// ---------- Die sechs Seiten (Maße in mm, Inhalt für Referenzgröße entworfen, skaliert mit) ----------
+// jede Funktion: (id, w, h, b) → SVG-Inhalt; Hintergrund reicht b mm über den Rand (Anschnitt)
+function fit(w,h,rw,rh){const s=Math.min(w/rw,h/rh);return{s,tx:(w-rw*s)/2,ty:(h-rh*s)/2}}
+function front(id,w,h,b){
+  const f=fit(w,h,160,320);
+  return `<rect x="${-b}" y="${-b}" width="${w+2*b}" height="${h+2*b}" fill="${C.tanne}"/>
+  <defs><radialGradient id="${id}v" cx=".5" cy=".3" r=".75"><stop offset="0" stop-color="#1d5a44"/><stop offset="1" stop-color="${C.tanne}" stop-opacity="0"/></radialGradient></defs>
+  <rect x="${-b}" y="${-b}" width="${w+2*b}" height="${h+2*b}" fill="url(#${id}v)"/>
+  ${snow(id,w,h,Math.round(w*h/260),.22)}
+  ${rauten(id+'r',-b,-b,w+2*b,9*f.s+b,4.2*f.s)}
+  <g transform="translate(${f.tx} ${f.ty}) scale(${f.s})">
+  ${T(12,20,3.6,'Modell 2026',{w:500,op:.8})}${T(148,20,3.6,esc(serial()),{a:'end',w:600,op:.95})}
+  ${ledDevice(id+'d',44,30,4.2)}
+  <g transform="translate(128 58) rotate(-12)">
+    <defs><path id="${id}c" d="M-14.2 0a14.2 14.2 0 1 1 28.4 0a14.2 14.2 0 1 1-28.4 0"/></defs>
+    <circle r="19" fill="${C.red}"/><circle r="17.4" fill="none" stroke="${C.cream}" stroke-width=".35" opacity=".7"/><circle r="11" fill="none" stroke="${C.cream}" stroke-width=".35" opacity=".7"/>
+    <text font-family="${FB}" font-weight="700" font-size="2.55" fill="${C.cream}" letter-spacing=".55"><textPath href="#${id}c" startOffset="0">HANDGFERTIGT · IN BAYERN · ORIGINAL ·</textPath></text>
+    ${T(0,2.2,7.2,'Echt',{a:'middle',f:FK})}${T(0,6.6,2.4,'bayrisch',{a:'middle',w:600})}
+  </g>
+  ${T(80,196,22,'Weihnachts',{a:'middle',f:FH,w:800,st:112,tl:138})}
+  ${T(80,216,22,'flipper',{a:'middle',f:FH,w:800,st:112,c:C.sand})}
+  ${T(80,228,5.4,'Dreh ihn um. Er macht den Rest.',{a:'middle',w:600})}
+  ${T(80,234.6,3.6,'Die LED-Sanduhr mit 512 Lichtpunkten',{a:'middle',op:.8})}
+  <g>
+  ${[['hut','Handgefertigt',['von bayrischen','Ureinwohnern']],['blitz','Extra-hoher',['Stromverbrauch:','bis zu 20 Watt*']],
+     ['neu','Wird nie alt',['Lernt nachts übers','Internet dazu']],['tasten','2 Multifunktions-',['tasten. Für alles.','Wirklich alles.']],
+     ['staub','Kein guter Staubfänger',['Wird ständig umgedreht. Da bleibt nix liegen.']]]
+    .map(([ic,t,sub],i)=>{const cx=12+(i%2)*70,cy=244+Math.floor(i/2)*19.5;
+      return `<circle cx="${cx+6}" cy="${cy+6}" r="6.2" fill="none" stroke="${C.sand}" stroke-width=".5"/>${icon(ic,cx+1.6,cy+1.6,8.8,C.sand)}
+      ${T(cx+15,cy+3.6,3.9,t,{w:700})}${lines(cx+15,cy+8.4,3.25,4.2,sub,{op:.85})}`}).join('')}
+  <path d="M12 260h136M12 279.5h136" stroke="${C.cream}" stroke-width=".25" opacity=".35"/>
+  <path d="M80 244v35.5" stroke="${C.cream}" stroke-width=".25" opacity=".35"/>
+  </g>
+  ${T(12,306,2.6,'* Bei voller Helligkeit. Heizt das Wohnzimmer gratis mit.',{op:.7})}
+  </g>
+  ${rauten(id+'s',-b,h-6*f.s,w+2*b,6*f.s+b,4.2*f.s)}`;
+}
+function back(id,w,h,b){
+  const f=fit(w,h,160,320),k=C.ink;
+  const sec=(y,n,t)=>`<circle cx="15" cy="${y-1.4}" r="3.4" fill="${C.red}"/>${T(15,y-.1,3.8,n,{a:'middle',w:800,f:FH})}${T(21,y,4.6,t,{w:800,f:FH,c:k,st:105})}`;
+  const rows=[['A kurz','Helligkeit (5 Stufen)'],['B kurz','Laufzeit 1 · 3 · 5 · 10 · 15 · 30 min'],['A 5 s halten','Sanduhr ↔ Game of Life'],['B 5 s halten','Jetzt nach Updates suchen'],['A + B 5 s','WLAN einrichten']];
+  const tech=[['Anzeige','512 LEDs (2 × 16 × 16)'],['Gehirn','ESP32 mit WLAN 2,4 GHz'],['Lagesinn','9-Achsen-Sensor'],['Strom','5 V, Netzteil 6–8 A'],['Leistung','bis ca. 20 W'],['Maße',`ca. ${cm(P.inner[0])} × ${cm(P.inner[1])} × ${cm(P.inner[2])} cm`],['Modi','Sanduhr, Game of Life,'],['','weitere per Update']];
+  const cls=[['A','#00a651',16],['B','#50b848',19],['C','#bed630',22],['D','#fff200',25],['E','#fdb913',28],['F','#f37021',31],['G','#ed1c24',34]];
+  return `<rect x="${-b}" y="${-b}" width="${w+2*b}" height="${h+2*b}" fill="${C.cream}"/>
+  ${rauten(id+'r',-b,-b,w+2*b,6*f.s+b,4.2*f.s)}
+  <g transform="translate(${f.tx} ${f.ty}) scale(${f.s})">
+  ${T(12,22,10,'So funktioniert’s',{f:FH,w:800,c:k,st:110})}
+  ${T(12,28.5,3.4,'Kurzanleitung für Beschenkte. Bitte vor dem ersten Glühwein lesen.',{c:k,op:.8})}
+  <path d="M12 33h136" stroke="${k}" stroke-width=".4"/>
+  ${sec(41,'1','Einstecken und umdrehen')}
+  ${lines(21,47,3.25,4.3,['Netzteil einstecken: Der Sand rieselt sofort los. Drehst du','den Flipper um, läuft er in die andere Hälfte – ein Lagesensor','merkt, wo oben ist. Jedes Sandkorn ist eine LED.'],{c:k})}
+  ${sec(68,'2','Die zwei Multifunktionstasten')}
+  <g transform="translate(13 73)">
+    <rect width="20" height="38" rx="2" fill="${k}"/><rect x="1.6" y="1.6" width="16.8" height="34.8" rx="1" fill="#07090b"/>
+    <path d="M4 6h12l-4.6 12.4L16 32H4l4.6-13.6z" fill="none" stroke="${C.sand}" stroke-width=".6" opacity=".9"/>
+    <circle cx="5" cy="43" r="3.2" fill="${C.red}"/><circle cx="15" cy="43" r="3.2" fill="${C.red}"/>
+    ${T(5,44.2,3.4,'A',{a:'middle',w:800})}${T(15,44.2,3.4,'B',{a:'middle',w:800})}
+  </g>
+  ${rows.map(([a,t],i)=>`${T(40,78+i*6.6,3.25,a,{w:700,c:k})}${T(66,78+i*6.6,3.25,t,{c:k})}<path d="M40 ${80.4+i*6.6}h108" stroke="${k}" stroke-width=".18" opacity=".4"/>`).join('')}
+  ${T(40,113,2.9,'Im Game of Life stellt B kurz das Tempo ein.',{c:k,op:.75})}
+  ${sec(127,'3','Wird nie alt: Updates')}
+  ${[['wlan',['Einmal WLAN einrichten: A + B 5 s halten, bis das WLAN-','Symbol blinkt. Am Handy mit „Sanduhr-XXXX“ verbinden','und dort das eigene Heimnetz auswählen.']],
+     ['mond',['Jede Nacht zwischen 2 und 5 Uhr schaut er nach Neuem –','aber nur, wenn ihn 10 Minuten keiner angefasst hat.']],
+     ['schild',['Jedes Update ist digital signiert. Läuft eine neue Version','nicht rund, springt er von selbst auf die alte zurück.']]]
+    .map(([ic,ls],i)=>{const y=133+[0,15.5,26.5][i];return icon(ic,21,y-1,6.5,C.red)+lines(31,y+3,3.25,4.3,ls,{c:k})}).join('')}
+  ${T(31,173,3.25,'Ohne WLAN läuft er ganz normal. Er lernt dann halt nix Neues.',{c:k,w:600})}
+  <path d="M12 181h136" stroke="${k}" stroke-width=".4"/>
+  <g transform="translate(12 188)">
+    <rect width="62" height="88" rx="1.5" fill="#fff" stroke="${k}" stroke-width=".4"/>
+    <rect width="62" height="11" rx="1.5" fill="${k}"/>
+    ${T(31,7.6,4.6,'ENERGIE',{a:'middle',f:FH,w:800,st:120,c:'#fff'})}
+    ${T(4,16.5,2.6,'Weihnachtsflipper · Modell 2026',{c:k,w:600})}
+    ${cls.map(([l,c,wd],i)=>{const y=20+i*6;return `<path d="M4 ${y}h${wd}l2.4 2.4-2.4 2.4H4z" fill="${c}"/>${T(5.5,y+3.6,3.6,l,{w:800,f:FH,c:i>4?'#fff':'#111'})}`}).join('')}
+    <path d="M4 63h40l3.6 3.6-3.6 3.6H4z" fill="${C.redD}"/>${T(5.5,68.2,4.4,'XXL',{w:900,f:FH,st:115})}
+    <path d="M58 63h-6.5l-3.6 3.6 3.6 3.6H58z" fill="#111"/>${T(53.5,68,3.6,'XXL',{a:'middle',w:900,f:FH,c:'#fff',st:80})}
+    ${T(31,76.5,4.4,'17,5 W',{a:'middle',f:FH,w:800,c:k})}
+    ${T(31,81,2.5,'LEDs bei voller Pracht',{a:'middle',c:k})}
+    ${T(31,85,2.5,'Wärmeleistung inklusive',{a:'middle',c:k,op:.8})}
+  </g>
+  ${T(80,192,4.2,'Technische Daten',{f:FH,w:800,c:k,st:105})}
+  ${tech.map(([a,t],i)=>T(80,199+i*4.6,2.9,a,{w:700,c:k})+T(97,199+i*4.6,2.9,esc(t),{c:k})).join('')}
+  ${T(80,242,4.2,'Lieferumfang',{f:FH,w:800,c:k,st:105})}
+  ${lines(80,249,2.9,4.3,['1 × Weihnachtsflipper','1 × Steckernetzteil 5 V','0 × Batterien (der will Steckdose)','1 × Gemütlichkeit, vorinstalliert'],{c:k})}
+  ${T(80,272,2.6,'Nicht im Lieferumfang: Schwerkraft.',{c:k,op:.75})}
+  <path d="M12 282h136" stroke="${k}" stroke-width=".4"/>
+  ${barcode(14,288,34,13)}
+  ${T(58,292,3.4,'Made in Bayern',{w:700,c:k})}
+  ${lines(58,297,2.7,3.7,['Gefertigt im Dezember 2026','in einer Hobbywerkstatt mit Herz.'],{c:k,op:.85})}
+  ${weee(134,286,13,k)}${T(140.5,305,2.1,'Nicht in den',{a:'middle',c:k})}${T(140.5,307.8,2.1,'Hausmüll',{a:'middle',c:k})}
+  </g>
+  ${rauten(id+'s',-b,h-4*f.s,w+2*b,4*f.s+b,4.2*f.s)}`;
+}
+function sideR(id,w,h,b){
+  const f=fit(w,h,50,320);
+  return `<rect x="${-b}" y="${-b}" width="${w+2*b}" height="${h+2*b}" fill="${C.tanne}"/>${snow(id,w,h,Math.round(w*h/300),.18)}
+  ${rauten(id+'r',-b,-b,w+2*b,9*f.s+b,4.2*f.s)}
+  <g transform="translate(${f.tx} ${f.ty}) scale(${f.s})">
+  <g transform="translate(31 300) rotate(-90)">
+    ${T(0,0,17,'Weihnachtsflipper',{f:FH,w:800,st:112,tl:240})}
+    ${T(0,9,4.2,'512 LEDs · 1 ESP32 · 0 Batterien · 100 % Gemütlichkeit',{c:C.sand,w:600})}
+  </g>
+  ${[...Array(7)].map((_,i)=>`<rect x="${21+ (i%2)*4}" y="${22+i*4}" width="3.2" height="3.2" rx=".6" fill="${C.sand}" opacity="${1-i*.12}"/>`).join('')}
+  </g>`;
+}
+function sideL(id,w,h,b){
+  const f=fit(w,h,50,320);
+  const hw=[['Enthält keine Kugel.','Flippern trotzdem ausdrücklich erlaubt.'],['Nicht zum Verzehr geeignet,','auch nicht an den Feiertagen.'],['Kann Spuren von Lebkuchen enthalten.','Bitte nicht füttern.'],['Sand nicht nachfüllen.','Er geht nie aus.']];
+  return `<rect x="${-b}" y="${-b}" width="${w+2*b}" height="${h+2*b}" fill="${C.red}"/>
+  <g transform="translate(${f.tx} ${f.ty}) scale(${f.s})">
+  <g transform="translate(13 306) rotate(-90)">
+    ${T(0,0,7.5,'Wichtige Hinweise',{f:FH,w:800,st:110})}
+    ${hw.map((l,i)=>lines(i<2?0:150,8.5+(i%2)*14,3.5,4.6,l,{w:i%2?400:500})).join('')}
+    ${T(150,0,3.4,'gemäß bayrischer Gemütlichkeitsverordnung',{op:.8})}
+  </g></g>`;
+}
+function top(id,w,h,b){
+  const f=fit(w,h,160,50);
+  return `<rect x="${-b}" y="${-b}" width="${w+2*b}" height="${h+2*b}" fill="${C.tanne}"/>
+  <g transform="translate(${f.tx} ${f.ty}) scale(${f.s})">
+  ${icon('pfeil',8,13,22,C.sand)}<g transform="rotate(180 141 25)">${icon('pfeil',130,13,22,C.sand)}</g>
+  ${T(80,23,7.6,'Wurscht, wo oben ist.',{a:'middle',f:FH,w:800,st:110})}
+  ${T(80,31,3.6,'Er dreht sich einfach mit.',{a:'middle',op:.85})}
+  </g>`;
+}
+function bottom(id,w,h,b){
+  const f=fit(w,h,160,50),k=C.ink;
+  return `<rect x="${-b}" y="${-b}" width="${w+2*b}" height="${h+2*b}" fill="${C.cream}"/>
+  <g transform="translate(${f.tx} ${f.ty}) scale(${f.s})">
+  ${T(12,12,2.8,'Seriennummer',{c:k,op:.75})}${T(12,22,7.5,esc(serial()),{f:FH,w:800,c:k,st:108})}
+  ${T(12,31,2.8,'Endkontrolle: bestanden',{c:k})}${T(12,35.4,2.8,'Gefertigt im Dezember 2026 von',{c:k,op:.8})}${T(12,39.8,2.8,'bayrischen Ureinwohnern.',{c:k,op:.8})}
+  ${T(84,12,2.8,'Für',{c:k,op:.75})}
+  ${P.name?T(84,22,7,esc(P.name),{f:FK,c:C.red}):''}
+  <path d="M84 24h64" stroke="${k}" stroke-width=".35"/>
+  ${T(84,31,2.8,'Frohe Weihnachten!',{c:k,w:600})}
+  </g>`;
+}
+function tongue(id,w,h,b){
+  return `<rect x="${-b}" y="${-b}" width="${w+2*b}" height="${h+2*b}" fill="${C.tanneD}"/>`+
+    (h>8?T(w/2,h/2+1.4,Math.min(4,h*.3),'Servus! Schön, dass du reinschaust.',{a:'middle',op:.85}):'');
+}
+const FACES={front,back,sideL,sideR,top,bottom};
+const faceSVG=(fn,id,w,h,b,extra='')=>`<svg xmlns="http://www.w3.org/2000/svg" viewBox="${-b} ${-b} ${w+2*b} ${h+2*b}" width="${w+2*b}mm" height="${h+2*b}mm">${fn(id,w,h,b)}${extra}</svg>`;
+
+// ---------- 3D ----------
+const cam={rx:-12,ry:-28,vx:0,vy:0,spin:false};let pxmm=1;
+function build3d(){
+  const {W,H,D}=P,st=$('v3d'),box=$('box');
+  const avH=Math.max(360,st.clientHeight),avW=Math.max(320,st.clientWidth);
+  pxmm=Math.min(avH*.62/H,avW*.5/Math.max(W,D*1.4));
+  const s=pxmm,fs=[
+    ['front',W,H,`translate(${-W*s/2}px,${-H*s/2}px) translateZ(${D*s/2}px)`,[0,0,1]],
+    ['back',W,H,`translate(${-W*s/2}px,${-H*s/2}px) rotateY(180deg) translateZ(${D*s/2}px)`,[0,0,-1]],
+    ['sideR',D,H,`translate(${-D*s/2}px,${-H*s/2}px) rotateY(90deg) translateZ(${W*s/2}px)`,[1,0,0]],
+    ['sideL',D,H,`translate(${-D*s/2}px,${-H*s/2}px) rotateY(-90deg) translateZ(${W*s/2}px)`,[-1,0,0]],
+    ['top',W,D,`translate(${-W*s/2}px,${-D*s/2}px) rotateX(90deg) translateZ(${H*s/2}px)`,[0,-1,0]],
+    ['bottom',W,D,`translate(${-W*s/2}px,${-D*s/2}px) rotateX(-90deg) translateZ(${H*s/2}px)`,[0,1,0]]];
+  box.innerHTML=fs.map(([n,w,h,tr])=>`<div class="face" data-n="${n}" style="width:${w*s}px;height:${h*s}px;transform:${tr}">${faceSVG(FACES[n],'x3'+n,w,h,0)}<div class="shade"></div></div>`).join('');
+  box._normals=fs.map(f=>f[4]);
+  const fl=$('floor');fl.style.width=(Math.max(W,D)*s*2.1)+'px';fl.style.height=(Math.max(W,D)*s*.7)+'px';fl.style.top=`calc(50% + ${H*s/2-Math.max(W,D)*s*.3}px)`;
+  $('dims').textContent=`Schachtel außen ca. ${cm(W/10)} × ${cm(H/10)} × ${cm(D/10)} cm`;
+  pose();
+}
+function pose(){
+  const box=$('box'),r=Math.PI/180,a=cam.rx*r,b=cam.ry*r;
+  box.style.transform=`rotateX(${cam.rx}deg) rotateY(${cam.ry}deg)`;
+  const L=[-.45,-.55,.7],ln=Math.hypot(...L);
+  [...box.children].forEach((el,i)=>{let [x,y,z]=box._normals[i];
+    let x1=x*Math.cos(b)+z*Math.sin(b),z1=-x*Math.sin(b)+z*Math.cos(b),y1=y;
+    let y2=y1*Math.cos(a)-z1*Math.sin(a),z2=y1*Math.sin(a)+z1*Math.cos(a);
+    const d=Math.max(0,(x1*L[0]+y2*L[1]+z2*L[2])/ln);
+    el.querySelector('.shade').style.background=`linear-gradient(135deg,rgba(255,255,255,${(d*.10).toFixed(3)}),rgba(0,0,0,${(.55-d*.55).toFixed(3)}))`;});
+}
+function camTo(rx,ry){const s={rx:cam.rx,ry:cam.ry},t0=performance.now();ry=s.ry+((ry-s.ry+540)%360-180);cam.spin=false;$('spin').setAttribute('aria-pressed','false');
+  const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const step=t=>{const k=reduce?1:Math.min(1,(t-t0)/650),e=1-Math.pow(1-k,3);cam.rx=s.rx+(rx-s.rx)*e;cam.ry=s.ry+(ry-s.ry)*e;pose();if(k<1)requestAnimationFrame(step)};requestAnimationFrame(step);}
+{let drag=null;const st=$('v3d');
+  st.addEventListener('pointerdown',e=>{if(e.target.closest('button'))return;drag={x:e.clientX,y:e.clientY};st.setPointerCapture(e.pointerId);cam.vx=cam.vy=0});
+  st.addEventListener('pointermove',e=>{if(!drag)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;drag={x:e.clientX,y:e.clientY};
+    cam.ry+=dx*.4;cam.rx=Math.max(-85,Math.min(85,cam.rx-dy*.4));cam.vx=dx*.4;cam.vy=-dy*.4;pose()});
+  const up=()=>{drag=null};st.addEventListener('pointerup',up);st.addEventListener('pointercancel',up);
+  const loop=()=>{if(!drag){if(cam.spin)cam.ry+=.25;else if(Math.abs(cam.vx)+Math.abs(cam.vy)>.02){cam.ry+=cam.vx;cam.rx=Math.max(-85,Math.min(85,cam.rx+cam.vy));cam.vx*=.93;cam.vy*=.93}else{requestAnimationFrame(loop);return}pose()}requestAnimationFrame(loop)};requestAnimationFrame(loop);
+  document.querySelectorAll('[data-cam]').forEach(bt=>bt.addEventListener('click',()=>{const [a,b]=bt.dataset.cam.split(',').map(Number);camTo(a,b)}));
+  $('spin').addEventListener('click',()=>{cam.spin=!cam.spin;$('spin').setAttribute('aria-pressed',String(cam.spin))});
+}
+
+// ---------- Zuschnitt (Faltschachtel mit Steckdeckel, Deckel hinten oben, Boden vorne unten) ----------
+const PAPERS={A4:[210,297],A3:[297,420],A2:[420,594],A1:[594,841],A0:[841,1189],P5070:[500,700]};
+const BLEED=3;
+function dieGeom(){
+  const {W,H,D}=P,T=Math.min(15,Math.max(8,D*.35)),Fh=D*.85,G=15,Y0=D+T,r=Math.min(6,T*.6);
+  return{W,H,D,T,Fh,G,Y0,r,width:2*D+2*W+G,height:H+2*(D+T)};
+}
+function dieOutline(g){
+  const {W,H,D,T,Fh,G,Y0,r}=g,b=Y0+H,p=[];
+  const L=(x,y)=>p.push(`L${x.toFixed(2)} ${y.toFixed(2)}`);
+  p.push(`M0 ${Y0}`);
+  // Staublasche links oben
+  L(1.5,Y0-Fh+3);L(4.5,Y0-Fh);L(D*.7,Y0-Fh);L(D-1,Y0-2);L(D,Y0);
+  L(D+W,Y0);
+  // Staublasche rechts oben
+  L(D+W+1,Y0-2);L(D+W+D*.3,Y0-Fh);L(2*D+W-4.5,Y0-Fh);L(2*D+W-1.5,Y0-Fh+3);L(2*D+W,Y0);
+  // Deckel + Einstecklasche
+  L(2*D+W,Y0-D);L(2*D+W+1,Y0-D);L(2*D+W+1,Y0-D-T+r);p.push(`Q${2*D+W+1} ${Y0-D-T} ${2*D+W+1+r} ${Y0-D-T}`);
+  L(2*D+2*W-1-r,Y0-D-T);p.push(`Q${2*D+2*W-1} ${Y0-D-T} ${2*D+2*W-1} ${Y0-D-T+r}`);L(2*D+2*W-1,Y0-D);L(2*D+2*W,Y0-D);L(2*D+2*W,Y0);
+  // Klebelasche
+  L(2*D+2*W+G,Y0+6);L(2*D+2*W+G,b-6);L(2*D+2*W,b);
+  L(2*D+W,b);
+  // Staublasche rechts unten
+  L(2*D+W-1.5,b+Fh-3);L(2*D+W-4.5,b+Fh);L(D+W+D*.3,b+Fh);L(D+W+1,b+2);L(D+W,b);
+  // Boden + Einstecklasche
+  L(D+W,b+D);L(D+W-1,b+D);L(D+W-1,b+D+T-r);p.push(`Q${D+W-1} ${b+D+T} ${D+W-1-r} ${b+D+T}`);
+  L(D+1+r,b+D+T);p.push(`Q${D+1} ${b+D+T} ${D+1} ${b+D+T-r}`);L(D+1,b+D);L(D,b+D);L(D,b);
+  // Staublasche links unten
+  L(D-1,b+2);L(D*.7,b+Fh);L(4.5,b+Fh);L(1.5,b+Fh-3);p.push('Z');
+  return p.join('');
+}
+function dieFolds(g){
+  const {W,H,D,Y0}=g,b=Y0+H,f=[];
+  [D,D+W,2*D+W,2*D+2*W].forEach(x=>f.push(`M${x} ${Y0}V${b}`));
+  f.push(`M0 ${Y0}H${D}`,`M${D+W} ${Y0}H${2*D+W}`,`M${2*D+W} ${Y0}H${2*D+2*W}`,`M${2*D+W+1} ${Y0-D}H${2*D+2*W-1}`);
+  f.push(`M0 ${b}H${D}`,`M${D+W} ${b}H${2*D+W}`,`M${D} ${b}H${D+W}`,`M${D+1} ${b+D}H${D+W-1}`);
+  return f.join('');
+}
+function dieArt(g){
+  const {W,H,D,T:TG,Y0,G}=g,b=Y0+H;
+  const place=(fn,id,x,y,w,h,rot)=>`<svg x="${x}" y="${y}" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" overflow="hidden">${rot?`<g transform="rotate(180 ${w/2} ${h/2})">`:'<g>'}${fn(id,w,h,0)}</g></svg>`;
+  const out=dieOutline(g);
+  let s=`<defs><clipPath id="dcp"><path d="${out}"/></clipPath></defs>`;
+  s+=`<path d="${out}" fill="${C.tanne}" stroke="${C.tanne}" stroke-width="${2*BLEED}" stroke-linejoin="round"/>`;
+  s+=`<g clip-path="url(#dcp)"><rect x="-1" y="-1" width="${g.width+2}" height="${g.height+2}" fill="${C.tanne}"/></g>`;
+  s+=`<path d="${out}" fill="none" stroke="${C.tanne}" stroke-width="${2*BLEED}"/>`;
+  s+=place(sideL,'dL',0,Y0,D,H)+place(front,'dF',D,Y0,W,H)+place(sideR,'dR',D+W,Y0,D,H)+place(back,'dB',2*D+W,Y0,W,H);
+  s+=place(top,'dT',2*D+W,Y0-D,W,D,true)+place(tongue,'dTt',2*D+W,Y0-D-TG,W,TG,true);
+  s+=place(bottom,'dU',D,b,W,D)+place(tongue,'dUt',D,b+D,W,TG);
+  // Rückseiten-Anschnitt: Rückseite ist hell, rechter Rand an der Klebelasche
+  s+=`<rect x="${2*D+2*W}" y="${Y0}" width="0.01" height="${H}" fill="${C.cream}"/>`;
+  if(P.lines){
+    s+=`<path d="${out}" fill="none" stroke="#000" stroke-width=".3"/>`;
+    s+=`<path d="${dieFolds(g)}" fill="none" stroke="#fff" stroke-width=".6" opacity=".9"/><path d="${dieFolds(g)}" fill="none" stroke="#000" stroke-width=".3" stroke-dasharray="3 2"/>`;
+  }
+  if(P.guide){
+    s+=`<g transform="translate(${2*D+2*W+G/2+1.2} ${Y0+H/2}) rotate(-90)">${T(0,0,3.4,'Kleben',{a:'middle',w:700,c:'#fff'})}</g>`;
+  }
+  return s;
+}
+
+// ---------- Kacheln & Bögen ----------
+function marksFor(x,y,w,h,len=5,gap=2){
+  const c='#000',l=[];
+  [[x,y,-1,-1],[x+w,y,1,-1],[x,y+h,-1,1],[x+w,y+h,1,1]].forEach(([px,py,sx,sy])=>{
+    l.push(`M${px+sx*gap} ${py}h${sx*len}`,`M${px} ${py+sy*gap}v${sy*len}`)});
+  return `<path d="${l.join('')}" stroke="${c}" stroke-width=".25" fill="none"/>`;
+}
+function ruler(x,y){return `<g><path d="M${x} ${y}h50M${x} ${y-2}v4M${x+50} ${y-2}v4" stroke="#000" stroke-width=".3"/>${T(x+25,y-2.2,2.6,'Prüfmaß 5 cm',{a:'middle',c:'#000'})}</g>`}
+function sheetEl(pw,ph,inner,label){
+  const s=0.9; // Vorschau: px pro mm wird per CSS gesetzt
+  return `<div class="sheetbox"><div class="sheet" data-w="${pw}mm" data-h="${ph-0.5}mm" style="width:${pw}mm;height:${ph-0.5}mm"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${pw} ${ph}" width="${pw}mm" height="${ph}mm">${inner}</svg></div><div class="sheetlabel">${esc(label)}</div></div>`;
+}
+function tile(totalW,totalH,useId,paper,margin,overlap){
+  // liefert Seiten: wähle Ausrichtung mit weniger Blättern
+  const opts=[[paper[0],paper[1]],[paper[1],paper[0]]].map(([pw,ph])=>{
+    const aw=pw-2*margin,ah=ph-2*margin-8,cols=totalW<=aw?1:Math.ceil((totalW-overlap)/(aw-overlap)),rows=totalH<=ah?1:Math.ceil((totalH-overlap)/(ah-overlap));
+    return{pw,ph,aw,ah,cols,rows,n:cols*rows}});
+  return opts[0].n<=opts[1].n?opts[0]:opts[1];
+}
+function renderSheets(view){
+  readP();
+  const el=$('vsheets'),paper=PAPERS[P.paper],big=paper[0]>=420,margin=big?10:8,overlap=10;
+  const defs=$('sharedDefs');let out='',pages=[],info='';
+  if(view==='die'){
+    const g=dieGeom(),pad=12,TW=g.width+2*pad,TH=g.height+2*pad+14;
+    defs.innerHTML=`<g id="dieAll"><g transform="translate(${pad} ${pad})">${dieArt(g)}</g>${P.guide?ruler(pad,TH-6)+T(pad+60,TH-4.6,2.6,`Faltschachtel ${cm(g.W/10)} × ${cm(g.H/10)} × ${cm(g.D/10)} cm · ${esc(serial())} · durchgezogen = schneiden, gestrichelt = falzen · Anschnitt 3 mm`,{c:'#000'}):''}</g>`;
+    const t=tile(TW,TH,'dieAll',paper,margin,overlap);
+    for(let r=0;r<t.rows;r++)for(let c=0;c<t.cols;c++){
+      const step=[t.aw-overlap,t.ah-overlap],ox=t.cols===1?(TW-t.aw)/2:c*step[0],oy=t.rows===1?(TH-t.ah)/2:r*step[1];
+      let inner=`<svg x="${margin}" y="${margin}" width="${t.aw}" height="${t.ah}" viewBox="${ox} ${oy} ${t.aw} ${t.ah}" overflow="hidden"><use href="#dieAll"/></svg>`;
+      if(P.guide&&t.cols*t.rows>1){
+        const lab=`Blatt ${r*t.cols+c+1} von ${t.n} · Reihe ${r+1}, Spalte ${c+1}`;
+        inner+=T(margin,t.ph-margin+1,3,lab+' · die grauen Streifen (1 cm) überlappen sich: dort aufeinanderlegen und kleben',{c:'#555'});
+        if(c<t.cols-1)inner+=`<rect x="${margin+t.aw-overlap}" y="${margin}" width="${overlap}" height="${t.ah}" fill="#000" opacity=".06"/>`;
+        if(r<t.rows-1)inner+=`<rect x="${margin}" y="${margin+t.ah-overlap}" width="${t.aw}" height="${overlap}" fill="#000" opacity=".06"/>`;
+        inner+=`<rect x="${margin}" y="${margin}" width="${t.aw}" height="${t.ah}" fill="none" stroke="#999" stroke-width=".2"/>`;
+      }
+      pages.push({pw:t.pw,ph:t.ph,inner,label:`Blatt ${r*t.cols+c+1}/${t.n}`});
+    }
+    info=`Zuschnitt ${cm(TW/10)} × ${cm(TH/10)} cm auf ${P.paper==='P5070'?'50 × 70 cm':P.paper}: ${t.n} Blatt${t.n>1?' (zusammenkleben)':''}. ${t.n>1&&big?'':t.n>1?'Tipp: Im Copyshop auf A1 oder 50 × 70 cm passt alles auf ein Blatt.':''}`;
+  } else {
+    // Einzelseiten mit Anschnitt und Schnittmarken, ggf. gekachelt, auf Bögen verteilt
+    const {W,H,D}=P,b=BLEED,m=7;
+    const items=[['front','Vorderseite',W,H],['back','Rückseite',W,H],['sideR','Seite rechts',D,H],['sideL','Seite links',D,H],['top','Deckel',W,D],['bottom','Boden',W,D]];
+    let defsHTML='';
+    items.forEach(([n,lab,w,h])=>{defsHTML+=`<g id="fc_${n}"><svg x="${m}" y="${m}" width="${w+2*b}" height="${h+2*b}" viewBox="${-b} ${-b} ${w+2*b} ${h+2*b}" overflow="hidden">${FACES[n]('f'+n,w,h,b)}</svg>${marksFor(m+b,m+b,w,h,4,b+1)}${P.guide?T(m+b,m+b+h+b+4.5,2.6,lab+' · '+cm(w/10)+' × '+cm(h/10)+' cm',{c:'#000'}):''}</g>`});
+    defs.innerHTML=defsHTML;
+    const portrait=paper[0]<=paper[1]?paper:[paper[1],paper[0]],[pw,ph]=portrait,aw=pw-2*margin,ah=ph-2*margin-8;
+    // Teile erzeugen (zu große Seiten kacheln)
+    const parts=[];
+    items.forEach(([n,lab,w,h])=>{const iw=w+2*b+2*m,ih=h+2*b+2*m;
+      if(iw<=aw&&ih<=ah)parts.push({n,w:iw,h:ih,vx:0,vy:0,vw:iw,vh:ih,lab});
+      else{const cols=iw<=aw?1:Math.ceil((iw-overlap)/(aw-overlap)),rows=ih<=ah?1:Math.ceil((ih-overlap)/(ah-overlap));
+        const sw=Math.min(aw,(iw+(cols-1)*overlap)/cols),sh=Math.min(ah,(ih+(rows-1)*overlap)/rows);
+        for(let r=0;r<rows;r++)for(let c=0;c<cols;c++)parts.push({n,w:sw,h:sh,vx:c*(sw-overlap),vy:r*(sh-overlap),vw:sw,vh:sh,fullH:ih,lab:`${lab} ${r*cols+c+1}/${cols*rows}`,split:true});}
+    });
+    // Regal-Packen, first fit über alle Bögen
+    const pg=[];const newPage=()=>{const p={items:[],x:0,y:0,rowH:0};pg.push(p);return p};
+    const tryPut=(p,pt)=>{let x=p.x,y=p.y,rh=p.rowH;if(x+pt.w>aw){x=0;y+=rh+2;rh=0}
+      if(y+pt.h>ah||pt.w>aw)return false;pt.px=x;pt.py=y;p.items.push(pt);p.x=x+pt.w+2;p.y=y;p.rowH=Math.max(rh,pt.h);return true};
+    parts.sort((a,b2)=>b2.h-a.h||b2.w-a.w).forEach(pt=>{if(!pg.some(p=>tryPut(p,pt)))tryPut(newPage(),pt)});
+    pages=pg.map((pgi,i)=>{let inner='';const names=[];pgi.items.forEach(pt=>{names.push(pt.lab);
+      inner+=`<svg x="${margin+pt.px}" y="${margin+pt.py}" width="${pt.w}" height="${pt.h}" viewBox="${pt.vx} ${pt.vy} ${pt.vw} ${pt.vh}" overflow="hidden"><use href="#fc_${pt.n}"/></svg>`;
+      if(pt.split&&P.guide){const x0=margin+pt.px,y0=margin+pt.py,x1=x0+pt.w;
+        // Überlappungszone markieren: kleine Dreiecke im weißen Rand
+        const tri=(y,dir)=>`<path d="M${x0} ${y}l3 ${-1.6*dir}v${3.2*dir}z M${x1} ${y}l-3 ${-1.6*dir}v${3.2*dir}z" fill="#c8312b"/>`;
+        if(pt.vy>0)inner+=tri(y0+overlap,1);
+        if(pt.vy+pt.vh<pt.fullH)inner+=tri(y0+pt.h-overlap,1);}});
+      if(P.guide)inner+=ruler(margin,ph-margin+2)+T(margin+56,ph-margin+3,2.6,`Bogen ${i+1} von ${pg.length} · ${esc(serial())} · ${esc(names.join(', '))}`,{c:'#000'})
+        +(pgi.items.some(p=>p.split)?T(margin+56,ph-margin+6.4,2.4,'Geteilte Seiten: zwischen den roten Dreiecken 1 cm überlappen lassen',{c:'#555'}):'');
+      return{pw,ph,inner,label:`Bogen ${i+1}/${pg.length}`}});
+    info=`Sechs Seiten mit 3 mm Anschnitt und Schnittmarken auf ${pages.length} × ${P.paper==='P5070'?'50 × 70 cm':P.paper}. Passender Karton: ${cm(W/10)} × ${cm(H/10)} × ${cm(D/10)} cm.`;
+  }
+  const pw=pages[0].pw,ph=pages[0].ph;
+  $('pagesize').textContent=`@page{size:${pw}mm ${ph}mm;margin:0}`;
+  // Vorschau-Größe: Bögen passend skalieren
+  const wrapW=Math.max(300,el.clientWidth||900)-48,cols=Math.min(pages.length,pw>300?1:3);
+  const scale=Math.min(1,(wrapW-(cols-1)*24)/cols/(pw*3.78));
+  el.innerHTML=`<p class="sum">${esc(info)}</p>`+pages.map(p=>sheetEl(p.pw,p.ph,p.inner,p.label)).join('');
+  if(!document.body.classList.contains('printing'))el.querySelectorAll('.sheet').forEach(s=>{s.style.width=(pw*3.78*scale)+'px';s.style.height=(ph*3.78*scale)+'px'});
+}
+
+// ---------- Ansicht & Steuerung ----------
+let view='3d';
+function setView(v){view=v;document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.view===v)));
+  $('v3d').hidden=v!=='3d';$('vsheets').hidden=v==='3d';$('printopts').style.opacity=v==='3d'?'.55':'1';render();}
+function render(){readP();if(view==='3d')build3d();else renderSheets(view);
+  $('printhint').textContent=view==='3d'?'Drucken geht aus „Zuschnitt“ oder „Einzelseiten“.':'Im Claude-Fenster ist Drucken gesperrt: die Seite dann im Browser öffnen oder die fertigen PDFs nehmen.';}
+document.querySelectorAll('nav button').forEach(b=>b.addEventListener('click',()=>{setView(b.dataset.view);try{location.hash=b.dataset.view==='3d'?'':b.dataset.view}catch(e){}}));
+['w','h','d','z','nr','name','paper','lines','guide'].forEach(id=>$(id).addEventListener('input',render));
+$('total').addEventListener('input',()=>{fillNr();render()});
+$('print').addEventListener('click',()=>{if(view==='3d')setView('die');
+  document.querySelectorAll('.sheet').forEach(s=>{s.style.width=s.dataset.w;s.style.height=s.dataset.h});
+  try{window.print()}catch(e){} setTimeout(render,500)});
+window.addEventListener('beforeprint',()=>{if(view!=='3d')renderSheets(view);document.querySelectorAll('.sheet').forEach(s=>{s.style.width=s.dataset.w;s.style.height=s.dataset.h})});
+window.addEventListener('afterprint',render);
+let rt;window.addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(render,150)});
+fillNr();
+// Startwerte aus der Adresse (für Batch-Export), sonst Hash
+const q=new URLSearchParams(location.search);
+['w','h','d','z','nr','name','paper','total'].forEach(k=>{if(q.has(k)){$(k).value=q.get(k);if(k==='total')fillNr()}});
+if(q.has('lines'))$('lines').checked=q.get('lines')!=='0';
+if(q.has('guide'))$('guide').checked=q.get('guide')!=='0';
+if(q.has('rx'))cam.rx=+q.get('rx');if(q.has('ry'))cam.ry=+q.get('ry');
+if(q.get('clean')==='1')document.body.classList.add('clean');
+if(q.get('print')==='1')document.body.classList.add('printing');
+const start=q.get('view')||(['die','faces'].includes(location.hash.slice(1))?location.hash.slice(1):'3d');
+document.fonts.ready.then(()=>setView(start));
+setView(start);
+window.addEventListener('hashchange',()=>{const h=location.hash.slice(1);setView(['die','faces'].includes(h)?h:'3d')});
+}
+</script>
+</body>
+</html>

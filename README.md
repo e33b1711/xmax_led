@@ -15,6 +15,7 @@ später per Update übers Internet, nachts automatisch.
 | `ota/` | Update-Manifeste, die die Sanduhren abfragen (`manifest-test.json`, `manifest-stabil.json`) |
 | `simulation/` | Browser-Simulationen: Sanduhr/Uhr/Ball, Wasserglas |
 | `hardware/` | Schaltplan (`schaltplan.html`, im Browser öffnen) |
+| `verpackung/` | Verpackung „Weihnachtsflipper“: 3D-Ansicht und druckbare Faltschachtel, siehe [README](verpackung/README.md) |
 
 ## Bedienung
 
