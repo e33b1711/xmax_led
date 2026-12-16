@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gehäuse LED-Sanduhr</title>
+<style>
+  :root { --bg: #eef0ec; --panel: #fff; --ink: #1d2420; --muted: #5d6862; --line: #d5dbd6; --acc: #1f5a3a; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 14px/1.45 system-ui, sans-serif; color: var(--ink); background: var(--bg);
+         display: grid; grid-template-columns: 300px 1fr; height: 100vh; }
+  aside { background: var(--panel); border-right: 1px solid var(--line); padding: 18px; overflow: auto; }
+  h1 { font-size: 17px; margin: 0 0 4px; }
+  h2 { font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 20px 0 8px; }
+  p, li { color: var(--muted); }
+  ul { padding-left: 18px; margin: 0; }
+  label { display: flex; gap: 8px; align-items: center; margin: 4px 0; }
+  input[type=range] { width: 100%; }
+  .btns { display: flex; gap: 6px; flex-wrap: wrap; }
+  button { font: inherit; padding: 4px 10px; border: 1px solid var(--line); background: #f6f7f5; border-radius: 6px; cursor: pointer; }
+  button:hover { border-color: var(--acc); }
+  .sw { width: 12px; height: 12px; border-radius: 3px; display: inline-block; border: 1px solid #0003; }
+  main { position: relative; }
+  canvas { width: 100%; height: 100%; display: block; cursor: grab; }
+  #missing { position: absolute; inset: 0; display: none; place-items: center; text-align: center; color: var(--muted); }
+  table { border-collapse: collapse; width: 100%; }
+  td { padding: 2px 0; color: var(--muted); } td:last-child { text-align: right; color: var(--ink); }
+  body.clean { grid-template-columns: 1fr; } body.clean aside { display: none; }
+</style>
+</head>
+<body>
+<aside>
+  <h1>Gehäuse LED-Sanduhr</h1>
+  <p>Ziehen dreht, Mausrad zoomt.</p>
+
+  <h2>Ansicht</h2>
+  <label>Explosion <input id="explode" type="range" min="0" max="1" step="0.01" value="0"></label>
+  <label><input id="cut" type="checkbox"> Schnitt (rechte Hälfte weg)</label>
+  <div class="btns">
+    <button data-view="0,0">Vorne</button><button data-view="180,0">Hinten</button>
+    <button data-view="-30,-18">Schräg</button><button data-view="90,0">Seite</button>
+  </div>
+
+  <h2>Teile</h2>
+  <div id="parts"></div>
+
+  <h2>Maße</h2>
+  <table id="dims"></table>
+
+  <h2>Drucken (je Gerät)</h2>
+  <ul>
+    <li><b>rahmen.stl</b> 2×: dunkelgrün, Front nach unten, ohne Stützen</li>
+    <li><b>diffusor.stl</b> 2×: weiß, Schirm nach unten</li>
+  </ul>
+  <p>Erzeugen mit <code>tools/export.sh</code>, siehe README.</p>
+</aside>
+<main>
+  <canvas id="c"></canvas>
+  <div id="missing">Modelldaten fehlen.<br>Erst <code>tools/export.sh</code> ausführen.</div>
+</main>
+<script src="ausgabe/modell.js"></script>
+<script>
+"use strict";
+const q = new URLSearchParams(location.search);
+if (q.has('clean')) document.body.classList.add('clean');
+if (!window.MASSE) { document.getElementById('missing').style.display = 'grid'; throw new Error('no model'); }
+const M = window.MASSE;
+
+// ---------- geometry helpers (model mm: x across, y down the length, z from the front backwards) ----------
+function fromB64(s) { const b = atob(s), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return new Float32Array(u.buffer); }
+function box(x0, y0, z0, x1, y1, z1, out = []) {
+  const p = [[x0,y0,z0],[x1,y0,z0],[x1,y1,z0],[x0,y1,z0],[x0,y0,z1],[x1,y0,z1],[x1,y1,z1],[x0,y1,z1]];
+  const f = [[0,2,1],[0,3,2],[4,5,6],[4,6,7],[0,1,5],[0,5,4],[2,3,7],[2,7,6],[1,2,6],[1,6,5],[0,4,7],[0,7,3]];
+  for (const t of f) for (const i of t) out.push(...p[i]);
+  return out;
+}
+function disc(cx, cy, z, r, out, n = 20) {
+  for (let i = 0; i < n; i++) {
+    const a = i / n * 2 * Math.PI, b = (i + 1) / n * 2 * Math.PI;
+    out.push(cx, cy, z, cx + r * Math.cos(b), cy + r * Math.sin(b), z, cx + r * Math.cos(a), cy + r * Math.sin(a), z);
+  }
+  return out;
+}
+// turn the lower half: 180 deg about the panel centre
+function turned(v) { const o = new Float32Array(v.length); for (let i = 0; i < v.length; i += 3) { o[i] = M.PW - v[i]; o[i+1] = M.PL - v[i+1]; o[i+2] = v[i+2]; } return o; }
+function shiftZ(v, dz) { const o = new Float32Array(v); for (let i = 2; i < o.length; i += 3) o[i] += dz; return o; }
+
+const rahmenA = fromB64(TEILE.rahmen), rahmenB = turned(rahmenA);
+const diffA = shiftZ(fromB64(TEILE.diffusor), M.Z_DIFF), diffB = turned(diffA);
+const PLY_BACK = M.Z_PLY + M.PLY;
+
+const leds = [];
+for (let r = 0; r < M.PL / 10; r++) for (let c = 0; c < M.PW / 10; c++)
+  box(c * 10 + 2.5, r * 10 + 2.5, M.Z_PCB - 1.6, c * 10 + 7.5, r * 10 + 7.5, M.Z_PCB, leds);
+const back = box(0, 0, M.Z_BP, M.PW, M.PL, M.Z_BP + M.BACK);
+const holes = [];
+for (const [x, y] of M.SCREWS) disc(x, y, M.Z_BP + M.BACK + 0.05, M.SCREW_HOLE / 2, holes);
+for (const [x, y] of M.VENTS) disc(x, y, M.Z_BP + M.BACK + 0.05, M.VENT_D / 2, holes);
+disc(M.JACK[0], M.JACK[1], M.Z_BP + M.BACK + 0.05, M.JACK_D / 2, holes);
+const copper = [];
+for (const [x, y] of M.TOUCH) { const h = M.TOUCH_SIZE / 2; box(x - h, y - h, M.Z_BP - 0.3, x + h, y + h, M.Z_BP, copper); }
+const esp = box(M.PW / 2 - 26, 200, PLY_BACK, M.PW / 2 + 26, 230, PLY_BACK + 10);
+
+// explode offsets: [dx, dy, dz] per unit of the slider (mm)
+const PARTS = [
+  { name: 'Rahmen ×2', key: 'frame', col: [0.13, 0.33, 0.21], v: rahmenA, ex: [0, -110, -10] },
+  { name: '', key: 'frame', col: [0.13, 0.33, 0.21], v: rahmenB, ex: [0, 110, -10] },
+  { name: 'Diffusor ×2', key: 'diff', col: [0.95, 0.95, 0.93], v: diffA, ex: [0, -20, -60] },
+  { name: '', key: 'diff', col: [0.95, 0.95, 0.93], v: diffB, ex: [0, 20, -60] },
+  { name: 'LED-Matrix', key: 'led', col: [0.08, 0.08, 0.09], v: new Float32Array(box(0, 0, M.Z_PCB, M.PW, M.PL, M.Z_PLY)), ex: [0, 0, -25] },
+  { name: '', key: 'led', col: [0.97, 0.75, 0.35], v: new Float32Array(leds), ex: [0, 0, -25] },
+  { name: 'Sperrholz 8 mm', key: 'ply', col: [0.86, 0.72, 0.52], v: new Float32Array(box(0, 0, M.Z_PLY, M.PW, M.PL, PLY_BACK)), ex: [0, 0, 0] },
+  { name: 'Elektronik (Platzhalter)', key: 'esp', col: [0.2, 0.45, 0.3], v: new Float32Array(esp), ex: [0, 0, 0] },
+  { name: 'Touch-Kupfer', key: 'touch', col: [0.8, 0.5, 0.25], v: new Float32Array(copper), ex: [0, 0, 60] },
+  { name: 'Rückwand 3 mm', key: 'back', col: [0.9, 0.78, 0.6], v: new Float32Array(back), ex: [0, 0, 60] },
+  { name: '', key: 'back', col: [0.25, 0.2, 0.15], v: new Float32Array(holes), ex: [0, 0, 60] },
+];
+const shown = { frame: true, diff: true, led: true, ply: true, esp: true, touch: true, back: true };
+
+const partsEl = document.getElementById('parts');
+for (const p of PARTS) {
+  if (!p.name) continue;
+  const l = document.createElement('label');
+  const c = p.col.map(x => Math.round(x * 255)).join(',');
+  l.innerHTML = `<input type="checkbox" checked> <span class="sw" style="background:rgb(${c})"></span> ${p.name}`;
+  l.querySelector('input').onchange = e => { shown[p.key] = e.target.checked; draw(); };
+  partsEl.append(l);
+}
+const dims = [
+  ['Außen (B × H × T)', `${(M.PW + 2 * (M.CLR + M.WALL + M.ORN)).toFixed(0)} × ${(M.PL + 2 * (M.CLR + M.WALL + M.ORN)).toFixed(0)} × ${M.DEPTH.toFixed(1)} mm`],
+  ['Leuchtfläche', `${M.PW} × ${M.PL} mm`],
+  ['Raster Schirm → Platine', `${(M.Z_PCB - M.Z_DIFF - 0.8).toFixed(1)} mm`],
+  ['Elektronikraum', `${(M.Z_BP - PLY_BACK).toFixed(1)} mm`],
+  ['Rückwand', `${M.PW} × ${M.PL} × ${M.BACK} mm`],
+  ['Buchse (Rückwand)', `Ø ${M.JACK_D} mm, mittig, ${M.JACK[1]} mm vom Ende`],
+];
+document.getElementById('dims').innerHTML = dims.map(([a, b]) => `<tr><td>${a}</td><td>${b}</td></tr>`).join('');
+
+// ---------- WebGL ----------
+const cv = document.getElementById('c');
+const gl = cv.getContext('webgl', { antialias: true, preserveDrawingBuffer: true });
+const vs = `attribute vec3 p; attribute vec3 n; uniform mat4 mvp; uniform vec3 off; varying vec3 vn; varying vec3 vp;
+  void main() { vec3 w = p + off; vp = w; vn = n; gl_Position = mvp * vec4(w, 1.0); }`;
+const fs = `precision mediump float; varying vec3 vn; varying vec3 vp; uniform vec3 col; uniform float cut; uniform vec3 eye;
+  void main() {
+    if (cut > 0.5 && vp.x > ${(M.PW / 2).toFixed(1)}) discard;
+    vec3 n = normalize(vn); if (!gl_FrontFacing) n = -n;
+    vec3 l1 = normalize(vec3(-0.4, -0.6, -0.7)), l2 = normalize(vec3(0.6, 0.3, 0.8));
+    float d = 0.38 + 0.5 * max(dot(n, l1), 0.0) + 0.22 * max(dot(n, l2), 0.0);
+    vec3 c = col * d; if (!gl_FrontFacing) c *= 0.55;
+    gl_FragColor = vec4(c, 1.0);
+  }`;
+function sh(t, s) { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) throw gl.getShaderInfoLog(o); return o; }
+const prog = gl.createProgram(); gl.attachShader(prog, sh(gl.VERTEX_SHADER, vs)); gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, fs)); gl.linkProgram(prog); gl.useProgram(prog);
+const U = n => gl.getUniformLocation(prog, n);
+const aP = gl.getAttribLocation(prog, 'p'), aN = gl.getAttribLocation(prog, 'n');
+for (const p of PARTS) {
+  const v = p.v, n = new Float32Array(v.length);
+  for (let i = 0; i < v.length; i += 9) {
+    const ax = v[i+3]-v[i], ay = v[i+4]-v[i+1], az = v[i+5]-v[i+2], bx = v[i+6]-v[i], by = v[i+7]-v[i+1], bz = v[i+8]-v[i+2];
+    let nx = ay*bz-az*by, ny = az*bx-ax*bz, nz = ax*by-ay*bx; const l = Math.hypot(nx, ny, nz) || 1;
+    for (let k = 0; k < 9; k += 3) { n[i+k] = nx/l; n[i+k+1] = ny/l; n[i+k+2] = nz/l; }
+  }
+  p.bp = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, p.bp); gl.bufferData(gl.ARRAY_BUFFER, v, gl.STATIC_DRAW);
+  p.bn = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, p.bn); gl.bufferData(gl.ARRAY_BUFFER, n, gl.STATIC_DRAW);
+  p.count = v.length / 3;
+}
+
+// camera: yaw/pitch in degrees; yaw 0 = looking at the front
+let yaw = +(q.get('ry') ?? -30), pitch = +(q.get('rx') ?? -18), dist = +(q.get('d') ?? 620), ty = +(q.get('ty') ?? 0);
+const ex = document.getElementById('explode'); ex.value = q.get('ex') ?? 0;
+const cut = document.getElementById('cut'); cut.checked = q.has('cut');
+
+function mul(a, b) { const o = new Float32Array(16); for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) { let s = 0; for (let k = 0; k < 4; k++) s += a[k*4+j] * b[i*4+k]; o[i*4+j] = s; } return o; }
+function persp(f, asp, n, fa) { const t = 1 / Math.tan(f / 2); return new Float32Array([t/asp,0,0,0, 0,t,0,0, 0,0,(fa+n)/(n-fa),-1, 0,0,2*fa*n/(n-fa),0]); }
+function rotX(a) { const c = Math.cos(a), s = Math.sin(a); return new Float32Array([1,0,0,0, 0,c,s,0, 0,-s,c,0, 0,0,0,1]); }
+function rotY(a) { const c = Math.cos(a), s = Math.sin(a); return new Float32Array([c,0,-s,0, 0,1,0,0, s,0,c,0, 0,0,0,1]); }
+function trans(x, y, z) { return new Float32Array([1,0,0,0, 0,1,0,0, 0,0,1,0, x,y,z,1]); }
+// model -> world: centre the panel, y up, front towards the viewer (+z)
+const toWorld = mul(new Float32Array([1,0,0,0, 0,-1,0,0, 0,0,-1,0, 0,0,0,1]), trans(-M.PW / 2, -M.PL / 2, -M.DEPTH / 2));
+
+function draw() {
+  const w = cv.clientWidth * devicePixelRatio, h = cv.clientHeight * devicePixelRatio;
+  if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
+  gl.viewport(0, 0, w, h);
+  gl.clearColor(0.93, 0.94, 0.925, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.enable(gl.DEPTH_TEST);
+  const view = mul(trans(0, -ty, -dist), mul(rotX(-pitch * Math.PI / 180), rotY(-yaw * Math.PI / 180)));
+  gl.uniformMatrix4fv(U('mvp'), false, mul(persp(0.6, w / h, 10, 5000), mul(view, toWorld)));
+  gl.uniform1f(U('cut'), cut.checked ? 1 : 0);
+  const e = +ex.value;
+  for (const p of PARTS) {
+    if (!shown[p.key] || !p.count) continue;
+    gl.uniform3fv(U('col'), p.col); gl.uniform3f(U('off'), p.ex[0] * e, p.ex[1] * e, p.ex[2] * e);
+    gl.bindBuffer(gl.ARRAY_BUFFER, p.bp); gl.enableVertexAttribArray(aP); gl.vertexAttribPointer(aP, 3, gl.FLOAT, false, 0, 0);
+    gl.bindBuffer(gl.ARRAY_BUFFER, p.bn); gl.enableVertexAttribArray(aN); gl.vertexAttribPointer(aN, 3, gl.FLOAT, false, 0, 0);
+    gl.drawArrays(gl.TRIANGLES, 0, p.count);
+  }
+}
+let drag = null;
+cv.onpointerdown = e => { drag = [e.clientX, e.clientY]; cv.setPointerCapture(e.pointerId); };
+cv.onpointermove = e => { if (!drag) return; yaw -= (e.clientX - drag[0]) * 0.4; pitch = Math.max(-89, Math.min(89, pitch - (e.clientY - drag[1]) * 0.4)); drag = [e.clientX, e.clientY]; draw(); };
+cv.onpointerup = () => drag = null;
+cv.onwheel = e => { e.preventDefault(); dist = Math.max(80, Math.min(2000, dist * Math.exp(e.deltaY * 0.001))); draw(); };
+ex.oninput = draw; cut.onchange = draw;
+for (const b of document.querySelectorAll('[data-view]')) b.onclick = () => { [yaw, pitch] = b.dataset.view.split(',').map(Number); draw(); };
+addEventListener('resize', draw);
+draw();
+</script>
+</body>
+</html>

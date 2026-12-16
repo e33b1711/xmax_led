@@ -7,3 +7,6 @@
 /verpackung/**/druck/
 /verpackung/**/renderings/
 /verpackung/AUFTRAG.md
+
+# Enclosure: STLs, template PDF and model data come from gehaeuse/tools/export.sh
+/gehaeuse/ausgabe/
