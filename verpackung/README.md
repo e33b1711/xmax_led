@@ -9,7 +9,7 @@ Online (nur Ansicht, Drucken ist dort gesperrt): https://claude.ai/artifact/8ky4
 
 `druck/` und `renderings/` liegen nicht im Git, auch nicht bei den alten Versionen.
 
-`tools/export.sh [Breite Höhe Tiefe]` (cm, Standard 16 32 5) erzeugt alles neu:
+`tools/export.sh [Breite Höhe Tiefe]` (cm, Standard 17 33 5.5; dazu je Maß 2 mm Luft) erzeugt alles neu:
 
 | | |
 |---|---|
@@ -21,7 +21,8 @@ Online (nur Ansicht, Drucken ist dort gesperrt): https://claude.ai/artifact/8ky4
 Durchgezogene Linie = schneiden, gestrichelt = falzen, 3 mm Anschnitt. In Originalgröße drucken
 (5-cm-Prüfmaß auf jedem Blatt nachmessen).
 
-Faltschachtel: Deckel hinten oben, Boden vorne unten, Klebelasche an der Rückseite.
+Faltschachtel: Deckel hinten oben, Boden vorne unten, Klebelasche (25 mm) an der Rückseite.
+Die A4-Kacheln überlappen sich 2 cm zum Zusammenkleben.
 
 ## Alte Versionen
 

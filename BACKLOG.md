@@ -10,3 +10,7 @@
   mit Lötfahnen tiefer als ~13 mm nach innen, dort auf dem Sperrholz eine Mulde oder Aussparung vorsehen.
 - Mit 1 mm Luft seitlich kann das Sperrholz samt Matrix bis zu 1 mm gegen das Raster verrutschen.
   Beim Zusammenbau mittig ausrichten (Filzstreifen an den Kanten).
+
+## Verpackung
+
+- Rückseite nennt einen „9-Achsen-Sensor“. Eingebaut ist der BMI160, der hat nur 6 Achsen.

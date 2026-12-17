@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Weihnachtsflipper – Verpackung</title>
+<meta name="claude:search" content="Verpackung für den Weihnachtsflipper, eine LED-Sanduhr: drehbare 3D-Ansicht der Schachtel, Zuschnitt der Faltschachtel und Einzelseiten zum Aufkleben. Maße, Gerätenummer, Name und Papierformat sind einstellbar. Tannengrün, Creme und Weihnachtsrot, bayrisch-humorvoll.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=Inter:wght@400;500;600;700&family=UnifrakturMaguntia&display=block" rel="stylesheet">
@@ -86,10 +87,10 @@ body.clean #v3d{min-height:100vh}
   <aside>
     <fieldset>
       <legend>Innenmaß des Geräts</legend>
-      <label for="w">Breite (cm)<input id="w" type="number" step="0.5" min="5" max="60" value="16"></label>
-      <label for="h">Höhe (cm)<input id="h" type="number" step="0.5" min="5" max="80" value="32"></label>
-      <label for="d">Tiefe (cm)<input id="d" type="number" step="0.5" min="2" max="30" value="5"></label>
-      <label for="z">Luft je Maß (mm)<input id="z" type="number" step="1" min="0" max="20" value="3"></label>
+      <label for="w">Breite (cm)<input id="w" type="number" step="0.5" min="5" max="60" value="17"></label>
+      <label for="h">Höhe (cm)<input id="h" type="number" step="0.5" min="5" max="80" value="33"></label>
+      <label for="d">Tiefe (cm)<input id="d" type="number" step="0.5" min="2" max="30" value="5.5"></label>
+      <label for="z">Luft je Maß (mm)<input id="z" type="number" step="1" min="0" max="20" value="2"></label>
       <p class="hint">Die Schachtel wird um die Luft größer als das Gerät. Die Gestaltung passt sich an.</p>
     </fieldset>
     <fieldset>
@@ -140,8 +141,8 @@ const P={};
 function readP(){
   const n=(id,def)=>{const v=parseFloat($(id).value);return isFinite(v)&&v>0?v:def};
   const z=Math.max(0,parseFloat($('z').value)||0);
-  P.W=n('w',16)*10+z;P.H=n('h',32)*10+z;P.D=n('d',5)*10+z;P.z=z;
-  P.inner=[n('w',16),n('h',32),n('d',5)];
+  P.W=n('w',17)*10+z;P.H=n('h',33)*10+z;P.D=n('d',5.5)*10+z;P.z=z;
+  P.inner=[n('w',17),n('h',33),n('d',5.5)];
   P.total=Math.max(1,Math.round(n('total',4)));
   P.nr=$('nr').value;P.name=$('name').value.trim();
   P.paper=$('paper').value;P.lines=$('lines').checked;P.guide=$('guide').checked;
@@ -153,7 +154,7 @@ function fillNr(){
   $('nr').innerHTML=o;$('nr').value=[...$('nr').options].some(x=>x.value===cur)?cur:'1';
 }
 const serial=()=>P.nr==='P'?'Prototyp':`Nr. ${P.nr} von ${P.total}`;
-const cm=v=>(Math.round(v*2)/2).toLocaleString('de-DE');
+const cm=v=>(Math.round(v*10)/10).toLocaleString('de-DE');
 
 // ---------- kleine SVG-Helfer ----------
 const T=(x,y,s,txt,o={})=>`<text x="${x}" y="${y}" font-size="${s}" font-family="${o.f||FB}" font-weight="${o.w||400}" fill="${o.c||C.cream}"${o.a?` text-anchor="${o.a}"`:''}${o.ls?` letter-spacing="${o.ls}"`:''}${o.op?` opacity="${o.op}"`:''}${o.st?` style="font-stretch:${o.st}%"`:''}${o.tl?` textLength="${o.tl}" lengthAdjust="spacingAndGlyphs"`:''}>${txt}</text>`;
@@ -448,7 +449,7 @@ function camTo(rx,ry){const s={rx:cam.rx,ry:cam.ry},t0=performance.now();ry=s.ry
 const PAPERS={A4:[210,297],A3:[297,420],A2:[420,594],A1:[594,841],A0:[841,1189],P5070:[500,700]};
 const BLEED=3;
 function dieGeom(){
-  const {W,H,D}=P,T=Math.min(15,Math.max(8,D*.35)),Fh=D*.85,G=15,Y0=D+T,r=Math.min(6,T*.6);
+  const {W,H,D}=P,T=Math.min(15,Math.max(8,D*.35)),Fh=D*.85,G=25,Y0=D+T,r=Math.min(6,T*.6);
   return{W,H,D,T,Fh,G,Y0,r,width:2*D+2*W+G,height:H+2*(D+T)};
 }
 function dieOutline(g){
@@ -526,10 +527,10 @@ function tile(totalW,totalH,useId,paper,margin,overlap){
 }
 function renderSheets(view){
   readP();
-  const el=$('vsheets'),paper=PAPERS[P.paper],big=paper[0]>=420,margin=big?10:8,overlap=10;
+  const el=$('vsheets'),paper=PAPERS[P.paper],big=paper[0]>=420,p57=P.paper==='P5070',margin=p57?4:big?10:8,overlap=20;
   const defs=$('sharedDefs');let out='',pages=[],info='';
   if(view==='die'){
-    const g=dieGeom(),pad=12,TW=g.width+2*pad,TH=g.height+2*pad+14;
+    const g=dieGeom(),pad=p57?4:12,TW=g.width+2*pad,TH=g.height+2*pad+14;
     defs.innerHTML=`<g id="dieAll"><g transform="translate(${pad} ${pad})">${dieArt(g)}</g>${P.guide?ruler(pad,TH-6)+T(pad+60,TH-4.6,2.6,`Faltschachtel ${cm(g.W/10)} × ${cm(g.H/10)} × ${cm(g.D/10)} cm · ${esc(serial())} · durchgezogen = schneiden, gestrichelt = falzen · Anschnitt 3 mm`,{c:'#000'}):''}</g>`;
     const t=tile(TW,TH,'dieAll',paper,margin,overlap);
     for(let r=0;r<t.rows;r++)for(let c=0;c<t.cols;c++){
@@ -537,7 +538,7 @@ function renderSheets(view){
       let inner=`<svg x="${margin}" y="${margin}" width="${t.aw}" height="${t.ah}" viewBox="${ox} ${oy} ${t.aw} ${t.ah}" overflow="hidden"><use href="#dieAll"/></svg>`;
       if(P.guide&&t.cols*t.rows>1){
         const lab=`Blatt ${r*t.cols+c+1} von ${t.n} · Reihe ${r+1}, Spalte ${c+1}`;
-        inner+=T(margin,t.ph-margin+1,3,lab+' · die grauen Streifen (1 cm) überlappen sich: dort aufeinanderlegen und kleben',{c:'#555'});
+        inner+=T(margin,t.ph-margin+1,3,lab+' · die grauen Streifen (2 cm) überlappen sich: dort aufeinanderlegen und kleben',{c:'#555'});
         if(c<t.cols-1)inner+=`<rect x="${margin+t.aw-overlap}" y="${margin}" width="${overlap}" height="${t.ah}" fill="#000" opacity=".06"/>`;
         if(r<t.rows-1)inner+=`<rect x="${margin}" y="${margin+t.ah-overlap}" width="${t.aw}" height="${overlap}" fill="#000" opacity=".06"/>`;
         inner+=`<rect x="${margin}" y="${margin}" width="${t.aw}" height="${t.ah}" fill="none" stroke="#999" stroke-width=".2"/>`;
@@ -574,7 +575,7 @@ function renderSheets(view){
         if(pt.vy>0)inner+=tri(y0+overlap,1);
         if(pt.vy+pt.vh<pt.fullH)inner+=tri(y0+pt.h-overlap,1);}});
       if(P.guide)inner+=ruler(margin,ph-margin+2)+T(margin+56,ph-margin+3,2.6,`Bogen ${i+1} von ${pg.length} · ${esc(serial())} · ${esc(names.join(', '))}`,{c:'#000'})
-        +(pgi.items.some(p=>p.split)?T(margin+56,ph-margin+6.4,2.4,'Geteilte Seiten: zwischen den roten Dreiecken 1 cm überlappen lassen',{c:'#555'}):'');
+        +(pgi.items.some(p=>p.split)?T(margin+56,ph-margin+6.4,2.4,'Geteilte Seiten: zwischen den roten Dreiecken 2 cm überlappen lassen',{c:'#555'}):'');
       return{pw,ph,inner,label:`Bogen ${i+1}/${pg.length}`}});
     info=`Sechs Seiten mit 3 mm Anschnitt und Schnittmarken auf ${pages.length} × ${P.paper==='P5070'?'50 × 70 cm':P.paper}. Passender Karton: ${cm(W/10)} × ${cm(H/10)} × ${cm(D/10)} cm.`;
   }

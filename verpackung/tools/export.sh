@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # Erzeugt alle Druck-PDFs (je Gerät) und 3D-Renderings aus index.html.
-# Aufruf: tools/export.sh [Breite Höhe Tiefe]   (cm, Standard 16 32 5)
+# Aufruf: tools/export.sh [Breite Höhe Tiefe]   (cm, Standard 17 33 5.5)
 set -euo pipefail
 cd "$(dirname "$0")/.."
-W=${1:-16}; H=${2:-32}; D=${3:-5}; TOTAL=${TOTAL:-4}
+W=${1:-17}; H=${2:-33}; D=${3:-5.5}; TOTAL=${TOTAL:-4}
 CHROME=${CHROME:-google-chrome}
 U="file://$PWD/index.html"
 DIMS="w=$W&h=$H&d=$D&total=$TOTAL"
