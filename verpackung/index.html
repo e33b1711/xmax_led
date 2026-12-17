@@ -452,13 +452,20 @@ function dieGeom(){
   const {W,H,D}=P,T=Math.min(15,Math.max(8,D*.35)),Fh=D*.85,G=25,Y0=D+T,r=Math.min(6,T*.6);
   return{W,H,D,T,Fh,G,Y0,r,width:2*D+2*W+G,height:H+2*(D+T)};
 }
-function dieOutline(g){
+// part: '' = ganzer Zuschnitt, 'A' = Seite links + Vorderseite, 'B' = Seite rechts + Rückseite
+function dieOutline(g,part=''){
   const {W,H,D,T,Fh,G,Y0,r}=g,b=Y0+H,p=[];
   const L=(x,y)=>p.push(`L${x.toFixed(2)} ${y.toFixed(2)}`);
+  if(part!=='B'){
   p.push(`M0 ${Y0}`);
   // Staublasche links oben
   L(1.5,Y0-Fh+3);L(4.5,Y0-Fh);L(D*.7,Y0-Fh);L(D-1,Y0-2);L(D,Y0);
   L(D+W,Y0);
+  }else p.push(`M${D+W} ${Y0}`);
+  if(part==='A'){
+  // zusätzliche Klebelasche an der Vorderseite
+  L(D+W+G,Y0+6);L(D+W+G,b-6);L(D+W,b);
+  }else{
   // Staublasche rechts oben
   L(D+W+1,Y0-2);L(D+W+D*.3,Y0-Fh);L(2*D+W-4.5,Y0-Fh);L(2*D+W-1.5,Y0-Fh+3);L(2*D+W,Y0);
   // Deckel + Einstecklasche
@@ -469,6 +476,8 @@ function dieOutline(g){
   L(2*D+W,b);
   // Staublasche rechts unten
   L(2*D+W-1.5,b+Fh-3);L(2*D+W-4.5,b+Fh);L(D+W+D*.3,b+Fh);L(D+W+1,b+2);L(D+W,b);
+  }
+  if(part==='B')return p.join('')+'Z';
   // Boden + Einstecklasche
   L(D+W,b+D);L(D+W-1,b+D);L(D+W-1,b+D+T-r);p.push(`Q${D+W-1} ${b+D+T} ${D+W-1-r} ${b+D+T}`);
   L(D+1+r,b+D+T);p.push(`Q${D+1} ${b+D+T} ${D+1} ${b+D+T-r}`);L(D+1,b+D);L(D,b+D);L(D,b);
@@ -476,32 +485,42 @@ function dieOutline(g){
   L(D-1,b+2);L(D*.7,b+Fh);L(4.5,b+Fh);L(1.5,b+Fh-3);p.push('Z');
   return p.join('');
 }
-function dieFolds(g){
+function dieFolds(g,part=''){
   const {W,H,D,Y0}=g,b=Y0+H,f=[];
-  [D,D+W,2*D+W,2*D+2*W].forEach(x=>f.push(`M${x} ${Y0}V${b}`));
-  f.push(`M0 ${Y0}H${D}`,`M${D+W} ${Y0}H${2*D+W}`,`M${2*D+W} ${Y0}H${2*D+2*W}`,`M${2*D+W+1} ${Y0-D}H${2*D+2*W-1}`);
-  f.push(`M0 ${b}H${D}`,`M${D+W} ${b}H${2*D+W}`,`M${D} ${b}H${D+W}`,`M${D+1} ${b+D}H${D+W-1}`);
+  if(part!=='B'){
+    [D,D+W].forEach(x=>f.push(`M${x} ${Y0}V${b}`));
+    f.push(`M0 ${Y0}H${D}`,`M0 ${b}H${D}`,`M${D} ${b}H${D+W}`,`M${D+1} ${b+D}H${D+W-1}`);
+  }
+  if(part!=='A'){
+    [2*D+W,2*D+2*W].forEach(x=>f.push(`M${x} ${Y0}V${b}`));
+    f.push(`M${D+W} ${Y0}H${2*D+W}`,`M${2*D+W} ${Y0}H${2*D+2*W}`,`M${2*D+W+1} ${Y0-D}H${2*D+2*W-1}`,`M${D+W} ${b}H${2*D+W}`);
+  }
   return f.join('');
 }
-function dieArt(g){
+function dieArt(g,part=''){
   const {W,H,D,T:TG,Y0,G}=g,b=Y0+H;
   const place=(fn,id,x,y,w,h,rot)=>`<svg x="${x}" y="${y}" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" overflow="hidden">${rot?`<g transform="rotate(180 ${w/2} ${h/2})">`:'<g>'}${fn(id,w,h,0)}</g></svg>`;
-  const out=dieOutline(g);
-  let s=`<defs><clipPath id="dcp"><path d="${out}"/></clipPath></defs>`;
+  // Schnittkanten (l,t,r,b = 1) bekommen Anschnitt in der Farbe der Seite, Falzkanten nicht
+  const cut=(fn,id,x,y,w,h,l,t,r,bt)=>{const B=BLEED,vw=w+(l+r)*B,vh=h+(t+bt)*B;
+    return `<svg x="${x-l*B}" y="${y-t*B}" width="${vw}" height="${vh}" viewBox="${-l*B} ${-t*B} ${vw} ${vh}" overflow="hidden">${fn(id,w,h,B)}</svg>`};
+  const out=dieOutline(g,part),folds=dieFolds(g,part);
+  let s=`<defs><clipPath id="dcp${part}"><path d="${out}"/></clipPath></defs>`;
   s+=`<path d="${out}" fill="${C.tanne}" stroke="${C.tanne}" stroke-width="${2*BLEED}" stroke-linejoin="round"/>`;
-  s+=`<g clip-path="url(#dcp)"><rect x="-1" y="-1" width="${g.width+2}" height="${g.height+2}" fill="${C.tanne}"/></g>`;
+  s+=`<g clip-path="url(#dcp${part})"><rect x="-1" y="-1" width="${g.width+2}" height="${g.height+2}" fill="${C.tanne}"/></g>`;
   s+=`<path d="${out}" fill="none" stroke="${C.tanne}" stroke-width="${2*BLEED}"/>`;
-  s+=place(sideL,'dL',0,Y0,D,H)+place(front,'dF',D,Y0,W,H)+place(sideR,'dR',D+W,Y0,D,H)+place(back,'dB',2*D+W,Y0,W,H);
-  s+=place(top,'dT',2*D+W,Y0-D,W,D,true)+place(tongue,'dTt',2*D+W,Y0-D-TG,W,TG,true);
-  s+=place(bottom,'dU',D,b,W,D)+place(tongue,'dUt',D,b+D,W,TG);
+  if(part!=='B')s+=cut(sideL,'dL',0,Y0,D,H,1,0,0,0)+cut(front,'dF',D,Y0,W,H,0,1,0,0)+cut(bottom,'dU',D,b,W,D,1,0,1,0)+place(tongue,'dUt',D,b+D,W,TG);
+  if(part!=='A')s+=cut(sideR,'dR',D+W,Y0,D,H,part==='B'?1:0,0,0,0)+cut(back,'dB',2*D+W,Y0,W,H,0,0,0,1)
+    +place(top,'dT',2*D+W,Y0-D,W,D,true)+place(tongue,'dTt',2*D+W,Y0-D-TG,W,TG,true);
   // Rückseiten-Anschnitt: Rückseite ist hell, rechter Rand an der Klebelasche
-  s+=`<rect x="${2*D+2*W}" y="${Y0}" width="0.01" height="${H}" fill="${C.cream}"/>`;
+  if(part!=='A')s+=`<rect x="${2*D+2*W}" y="${Y0}" width="0.01" height="${H}" fill="${C.cream}"/>`;
   if(P.lines){
     s+=`<path d="${out}" fill="none" stroke="#000" stroke-width=".3"/>`;
-    s+=`<path d="${dieFolds(g)}" fill="none" stroke="#fff" stroke-width=".6" opacity=".9"/><path d="${dieFolds(g)}" fill="none" stroke="#000" stroke-width=".3" stroke-dasharray="3 2"/>`;
+    s+=`<path d="${folds}" fill="none" stroke="#fff" stroke-width=".6" opacity=".9"/><path d="${folds}" fill="none" stroke="#000" stroke-width=".3" stroke-dasharray="3 2"/>`;
   }
   if(P.guide){
-    s+=`<g transform="translate(${2*D+2*W+G/2+1.2} ${Y0+H/2}) rotate(-90)">${T(0,0,3.4,'Kleben',{a:'middle',w:700,c:'#fff'})}</g>`;
+    const flap=(x,t)=>`<g transform="translate(${x+G/2+1.2} ${Y0+H/2}) rotate(-90)">${T(0,0,3.4,t,{a:'middle',w:700,c:'#fff'})}</g>`;
+    if(part==='A')s+=flap(D+W,'Kleben: innen an „Seite rechts“ (Blatt 2)');
+    else s+=flap(2*D+2*W,part?'Kleben: innen an „Seite links“ (Blatt 1)':'Kleben');
   }
   return s;
 }
@@ -533,6 +552,17 @@ function renderSheets(view){
     const g=dieGeom(),pad=p57?4:12,TW=g.width+2*pad,TH=g.height+2*pad+14;
     defs.innerHTML=`<g id="dieAll"><g transform="translate(${pad} ${pad})">${dieArt(g)}</g>${P.guide?ruler(pad,TH-6)+T(pad+60,TH-4.6,2.6,`Faltschachtel ${cm(g.W/10)} × ${cm(g.H/10)} × ${cm(g.D/10)} cm · ${esc(serial())} · durchgezogen = schneiden, gestrichelt = falzen · Anschnitt 3 mm`,{c:'#000'}):''}</g>`;
     const t=tile(TW,TH,'dieAll',paper,margin,overlap);
+    // Passt je eine Hälfte auf einen Bogen (A2): an der Kante Vorderseite/Seite rechts trennen statt kacheln
+    const half=g.D+g.W,partW=half+g.G+2*BLEED,[sw,sh]=paper,aw=sw-2*margin,ah=sh-2*margin-8;
+    if(t.n>1&&partW<=aw&&g.height+2*BLEED<=ah){
+      defs.innerHTML=['A','B'].map(k=>`<g id="die${k}">${dieArt(g,k)}</g>`).join('');
+      pages=['A','B'].map((k,i)=>{
+        const ox=i*half+(half+g.G-aw)/2,oy=(g.height-ah)/2;
+        let inner=`<svg x="${margin}" y="${margin}" width="${aw}" height="${ah}" viewBox="${ox} ${oy} ${aw} ${ah}" overflow="hidden"><use href="#die${k}"/></svg>`;
+        if(P.guide)inner+=ruler(margin,sh-margin)+T(margin+60,sh-margin+1,2.6,`Blatt ${i+1} von 2 · Faltschachtel ${cm(g.W/10)} × ${cm(g.H/10)} × ${cm(g.D/10)} cm · ${esc(serial())} · durchgezogen = schneiden, gestrichelt = falzen · Anschnitt 3 mm`,{c:'#000'});
+        return{pw:sw,ph:sh,inner,label:`Blatt ${i+1}/2`}});
+      info=`Zuschnitt in zwei Teilen auf 2 × ${P.paper}, verbunden über zwei Klebelaschen (je ${cm(g.G/10)} cm).`;
+    }else{
     for(let r=0;r<t.rows;r++)for(let c=0;c<t.cols;c++){
       const step=[t.aw-overlap,t.ah-overlap],ox=t.cols===1?(TW-t.aw)/2:c*step[0],oy=t.rows===1?(TH-t.ah)/2:r*step[1];
       let inner=`<svg x="${margin}" y="${margin}" width="${t.aw}" height="${t.ah}" viewBox="${ox} ${oy} ${t.aw} ${t.ah}" overflow="hidden"><use href="#dieAll"/></svg>`;
@@ -546,6 +576,7 @@ function renderSheets(view){
       pages.push({pw:t.pw,ph:t.ph,inner,label:`Blatt ${r*t.cols+c+1}/${t.n}`});
     }
     info=`Zuschnitt ${cm(TW/10)} × ${cm(TH/10)} cm auf ${P.paper==='P5070'?'50 × 70 cm':P.paper}: ${t.n} Blatt${t.n>1?' (zusammenkleben)':''}. ${t.n>1&&big?'':t.n>1?'Tipp: Im Copyshop auf A1 oder 50 × 70 cm passt alles auf ein Blatt.':''}`;
+    }
   } else {
     // Einzelseiten mit Anschnitt und Schnittmarken, ggf. gekachelt, auf Bögen verteilt
     const {W,H,D}=P,b=BLEED,m=7;

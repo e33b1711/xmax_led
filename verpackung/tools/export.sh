@@ -15,10 +15,7 @@ for NR in $(seq 1 "$TOTAL") P; do
   [ "$NR" = P ] && dir=druck/prototyp || dir=druck/nr-$NR
   mkdir -p "$dir"
   pdf "$dir/faltschachtel-A1.pdf"          "view=die&paper=A1&nr=$NR"
-  pdf "$dir/faltschachtel-50x70.pdf"       "view=die&paper=P5070&nr=$NR"
-  pdf "$dir/faltschachtel-A4-gekachelt.pdf" "view=die&paper=A4&nr=$NR"
-  pdf "$dir/einzelseiten-A3.pdf"           "view=faces&paper=A3&nr=$NR"
-  pdf "$dir/einzelseiten-A4.pdf"           "view=faces&paper=A4&nr=$NR"
+  pdf "$dir/faltschachtel-2xA2.pdf"        "view=die&paper=A2&nr=$NR"
   echo "$dir fertig"
 done
 png renderings/schraeg-vorne.png "rx=-12&ry=-28"

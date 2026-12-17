@@ -13,16 +13,16 @@ Online (nur Ansicht, Drucken ist dort gesperrt): https://claude.ai/artifact/8ky4
 
 | | |
 |---|---|
-| `druck/nr-N/faltschachtel-A1.pdf`, `-50x70.pdf` | ganzer Zuschnitt auf einem Blatt (Copyshop) |
-| `druck/nr-N/faltschachtel-A4-gekachelt.pdf` | derselbe Zuschnitt auf 6 × A4 zum Zusammenkleben |
-| `druck/nr-N/einzelseiten-A3.pdf`, `-A4.pdf` | sechs Seiten mit Schnittmarken zum Aufkleben auf einen schlichten Karton |
+| `druck/nr-N/faltschachtel-A1.pdf` | ganzer Zuschnitt auf einem Blatt |
+| `druck/nr-N/faltschachtel-2xA2.pdf` | Zuschnitt in zwei Teilen mit zusätzlicher Klebelasche |
 | `renderings/*.png` | 3D-Ansichten |
 
 Durchgezogene Linie = schneiden, gestrichelt = falzen, 3 mm Anschnitt. In Originalgröße drucken
 (5-cm-Prüfmaß auf jedem Blatt nachmessen).
 
 Faltschachtel: Deckel hinten oben, Boden vorne unten, Klebelasche (25 mm) an der Rückseite.
-Die A4-Kacheln überlappen sich 2 cm zum Zusammenkleben.
+Bei 2 × A2 ist an der Kante Vorderseite/Seite rechts getrennt, dort hat die Vorderseite eine zweite Klebelasche.
+Andere Formate (A4/A3 gekachelt, 50 × 70 cm, Einzelseiten zum Aufkleben) druckt man direkt aus `index.html`.
 
 ## Alte Versionen
 
