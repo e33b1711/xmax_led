@@ -208,6 +208,9 @@ static Touch::Event serialCommands() {
 void setup() {
   // Datenleitung sofort fest auf LOW und alle LEDs dunkel - vor allem anderen. Solange der Pin
   // offen ist, können die LEDs Störungen als "voll weiß" lesen (bis 15 A pro 16x16-Panel).
+  // The matrix supply (MOSFET) stays off until Leds::begin() switches it on.
+  digitalWrite(MATRIX_POWER_PIN, LOW);
+  pinMode(MATRIX_POWER_PIN, OUTPUT);
   pinMode(LED_PIN, OUTPUT);
   digitalWrite(LED_PIN, LOW);
   settings.load();

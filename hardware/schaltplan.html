@@ -67,9 +67,9 @@ svg .note5 { fill: var(--v5); }
   </header>
 
   <div class="sheet">
-  <svg viewBox="0 0 1100 600" role="img" aria-label="Schaltplan der LED-Sanduhr">
+  <svg viewBox="0 0 1100 645" role="img" aria-label="Schaltplan der LED-Sanduhr">
     <defs>
-      <g id="gnd"><path class="wg" d="M0 0 V12 M-12 12 H12 M-7 17 H7 M-3 22 H3"/></g>
+      <g id="gnd"><path style="stroke:var(--gnd);stroke-width:2;fill:none" d="M0 0 V12 M-12 12 H12 M-7 17 H7 M-3 22 H3"/></g>
     </defs>
 
     <!-- Netzteil, Sicherung, 5-V-Schiene -->
@@ -160,7 +160,6 @@ svg .note5 { fill: var(--v5); }
     <text class="t-pin" x="800" y="454" text-anchor="middle">GND</text>
     <circle class="dot5" cx="840" cy="100" r="4"/>
     <path class="w5" d="M840 100 V260"/>
-    <path class="wg" d="M800 460 V480"/><use href="#gnd" x="800" y="480"/>
     <!-- Elko A -->
     <circle class="dot5" cx="760" cy="100" r="4"/>
     <path class="w5" d="M760 100 V145"/>
@@ -185,7 +184,25 @@ svg .note5 { fill: var(--v5); }
     <text class="t-pin" x="928" y="324">DIN</text>
     <text class="t-pin" x="1040" y="278" text-anchor="middle">5V</text>
     <text class="t-pin" x="1000" y="454" text-anchor="middle">GND</text>
-    <path class="wg" d="M1000 460 V480"/><use href="#gnd" x="1000" y="480"/>
+    <!-- MOSFET module: switches the ground of both panels -->
+    <path class="wg" d="M800 460 V510 M1000 460 V485 H800"/>
+    <circle cx="800" cy="485" r="4" fill="var(--gnd)"/>
+    <rect class="box" x="740" y="510" width="180" height="75" rx="3"/>
+    <text class="t-pin" x="808" y="525">OUT−</text>
+    <text class="t-pin" x="748" y="549">TRIG</text>
+    <text class="t-pin" x="912" y="549" text-anchor="end">VIN+</text>
+    <text class="t-pin" x="830" y="579" text-anchor="middle">VIN−, GND</text>
+    <text class="t-title" x="830" y="549" text-anchor="middle">MOSFET</text>
+    <text class="t-sub" x="830" y="564" text-anchor="middle">Modul D4184</text>
+    <path class="wg" d="M830 585 V595"/><use href="#gnd" x="830" y="595"/>
+    <circle class="dot5" cx="1040" cy="100" r="4"/>
+    <path class="w5" d="M1040 100 H1090 V545 H920"/>
+    <path class="wd" d="M400 430 H690 V545 H740"/>
+    <text class="t-pin" x="392" y="434" text-anchor="end">GPIO25</text>
+    <rect class="part" x="683" y="560" width="14" height="36"/>
+    <path class="wd" d="M690 545 V560"/>
+    <path class="wg" d="M690 596 V606"/><use href="#gnd" x="690" y="606"/>
+    <text x="676" y="582" text-anchor="end">10 kΩ</text>
     <!-- Elko B -->
     <circle class="dot5" cx="960" cy="100" r="4"/>
     <path class="w5" d="M960 100 V145"/>
@@ -195,7 +212,7 @@ svg .note5 { fill: var(--v5); }
     <text class="note5" x="976" y="141">+</text>
     <text x="942" y="152" text-anchor="end">1000 µF</text>
     <text class="t-sub" x="942" y="166" text-anchor="end">≥ 10 V</text>
-    <text class="t-sub" x="900" y="520" text-anchor="middle">Prototyp mit einer Matrix: Panel unten weglassen</text>
+    <text class="t-sub" x="1080" y="630" text-anchor="end">Prototyp mit einer Matrix: Panel unten weglassen</text>
 
     <!-- IMU -->
     <path class="w33" d="M400 470 H470"/>
@@ -213,8 +230,8 @@ svg .note5 { fill: var(--v5); }
 
   <div class="legend">
     <span><i style="border-color:var(--v5)"></i>+5 V (dick)</span>
-    <span><i style="border-color:var(--gnd)"></i>Masse ⏚, alle verbunden</span>
-    <span><i style="border-color:var(--data)"></i>LED-Daten</span>
+    <span><i style="border-color:var(--gnd)"></i>Masse ⏚, alle verbunden (Panels nur über den MOSFET)</span>
+    <span><i style="border-color:var(--data)"></i>LED-Daten, MOSFET-Trigger</span>
     <span><i style="border-color:var(--v33);border-top-style:dashed"></i>3,3 V</span>
     <span><i style="border-color:var(--i2c);border-top-style:dashed"></i>I²C</span>
     <span><i style="border-color:var(--touch);border-top-style:dashed"></i>Touch</span>
@@ -236,6 +253,19 @@ svg .note5 { fill: var(--v5); }
       </table>
     </section>
     <section>
+      <h2>MOSFET-Modul D4184 (bisher nur Prototyp)</h2>
+      <table>
+        <tr><th>Klemme</th><th>Anschluss</th></tr>
+        <tr><td>VIN+</td><td>+5 V hinter der Sicherung</td></tr>
+        <tr><td>VIN−</td><td>Masse (Netzteil-Minus)</td></tr>
+        <tr><td>OUT+</td><td>frei, die Panels bekommen +5 V direkt von der Schiene</td></tr>
+        <tr><td>OUT−</td><td>GND beider Panels, <b>sonst nichts</b></td></tr>
+        <tr><td>TRIG / PWM</td><td>GPIO25, 10 kΩ nach GND (beim Booten sicher aus)</td></tr>
+        <tr><td>GND (Trigger)</td><td>Masse beim ESP</td></tr>
+      </table>
+      <p>Ohne Modul: GND der Panels direkt an Masse.</p>
+    </section>
+    <section>
       <h2>Lagesensor BMI160 (Hailege)</h2>
       <table>
         <tr><th>Pin</th><th>Anschluss</th></tr>
@@ -252,7 +282,7 @@ svg .note5 { fill: var(--v5); }
       <ol>
         <li>Mit dem Multimeter die Polung an der Hohlbuchse prüfen: Mitte +5 V?</li>
         <li>Elkos richtig herum: der Streifen auf dem Gehäuse ist Minus.</li>
-        <li>Alle Massen verbunden: Netzteil, ESP, Pegelwandler, Panels, Sensor. Die LED-Masse dick direkt zum Netzteil führen, nicht über den ESP oder das Steckbrett.</li>
+        <li>Alle Massen verbunden: Netzteil, ESP, Pegelwandler, Sensor, Elkos, VIN− des MOSFET-Moduls. GND der Panels nur an OUT−: Jede zweite Masseverbindung (auch neben der Datenleitung) umgeht den Schalter. Die LED-Masse dick über das Modul zum Netzteil führen, nicht über den ESP oder das Steckbrett.</li>
         <li>Den Sensor nur an 3V3 anschließen, nie an 5 V.</li>
         <li>10 kΩ Pull-down an Pin 2 des 74AHCT125 nicht vergessen: Ohne ihn ist der Eingang beim Einschalten offen, die LEDs lesen Störungen als „voll weiß“ und ziehen bis 15 A pro Panel.</li>
         <li>Der Widerstand gehört nah an DIN, die Datenleitung vom Pegelwandler zum Panel sollte kurz sein.</li>

@@ -22,6 +22,9 @@ void begin(int h) {
   // FastLED rechnet den Strom selbst und dimmt das ganze Bild, wenn es zu viel wird
   FastLED.setMaxPowerInVoltsAndMilliamps(5, LED_MAX_MA);
   FastLED.setCorrection(TypicalLEDStrip);
+  // The data line is held LOW by now: power the matrix, then send black as the very first frame.
+  digitalWrite(MATRIX_POWER_PIN, HIGH);
+  delay(MATRIX_POWER_SETTLE_MS);
   // Einmal die größtmögliche Kette dunkel schalten, auch wenn die gespeicherte Höhe kleiner ist:
   // was beim Einschalten Störungen eingefangen hat, wird so sicher gelöscht.
   clear();

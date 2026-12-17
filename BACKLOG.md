@@ -1,5 +1,10 @@
 # Backlog
 
+## Firmware
+
+- Matrix per Timer abschalten (z. B. nachts) über das MOSFET-Modul an GPIO25. Im Aus-Zustand die
+  Datenleitung auf HIGH legen, sonst fließt über DIN etwas Strom in die Matrix.
+
 ## Gehäuse
 
 - Weißes PLA lässt etwas Licht durch die Stege in die Nachbarzellen. Falls das stört: Stege

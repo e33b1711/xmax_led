@@ -16,6 +16,10 @@
 #define PANEL 16               // Kantenlänge eines Panels
 #define NUM_LEDS_MAX (MATRIX_W * MATRIX_H_MAX)
 #define LED_PIN 16
+// MOSFET module (low side) that switches the matrix supply: HIGH = on. The pin floats during
+// reset, so the matrix stays off until Leds::begin(). Harmless on devices without the module.
+#define MATRIX_POWER_PIN 25
+#define MATRIX_POWER_SETTLE_MS 20   // supply rise time before the first frame
 
 // Verdrahtung innerhalb eines Panels (Schlangenlinien). In der Sanduhr ist jedes Panel um 180°
 // gedreht eingebaut: erste LED oben rechts, oberste Zeile rechts->links, darunter links->rechts.
