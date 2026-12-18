@@ -4,7 +4,8 @@
 //   Taste A kurz        Helligkeit (5 Stufen)
 //   Taste B kurz        Sanduhr: Laufzeit (1, 3, 5, 10, 15, 30 min), wird kurz als Zahl gezeigt
 //                       Lavalampe: Farbe (Lava, Grün, Blau, Pink, Lila)
-//   Taste A 5 s         Betriebsart wechseln: Sanduhr -> Lavalampe -> Demo (alle 30 s: Engel, Sanduhr, Lavalampe, Glühwürmchen, Nebelkammer)
+//   Taste A 5 s         Betriebsart wechseln: Sanduhr -> Lavalampe -> Demo -> Flächenbrand
+//                       (Demo: Flächenbrand, Engel, Sanduhr (1 min, 60 s lang), Lavalampe, Glühwürmchen, Nebelkammer; sonst je 30 s)
 //   Taste B 5 s         jetzt nach Updates suchen
 //   A + B 5 s           WLAN einrichten (eigenes WLAN "Sanduhr-XXXX", Handy verbinden)
 //   Umdrehen            Sand läuft in die andere Richtung - wie bei einer echten Sanduhr
@@ -24,6 +25,7 @@
 #include "angel.h"
 #include "swarm.h"
 #include "chamber.h"
+#include "fire.h"
 #include "imu.h"
 #include "touch.h"
 #include "net.h"
@@ -39,16 +41,22 @@ static uint32_t manualRuns = 0;
 static bool streamImu = false, streamTouch = false;
 static uint32_t simUs = 0;   // Rechenzeit der Simulation je Bild (geglättet), für den Status
 
-// Betriebsarten: 0 Sanduhr, 1 Lavalampe, 2 Demo (wechselt alle DEMO_MS zwischen den Bildern)
-static const uint8_t N_MODES = 3;
-static const char *MODE_NAMES[N_MODES] = {"Sanduhr", "Lavalampe", "Demo"};
+// Betriebsarten: 0 Sanduhr, 1 Lavalampe, 2 Demo (wechselt zwischen den Bildern), 3 Flächenbrand.
+// Der Flächenbrand steht hinten, damit gespeicherte Betriebsarten ihre Bedeutung behalten.
+// Bilder (scene): 0 Sanduhr, 1 Lavalampe, 2 Engel, 3 Glühwürmchen, 4 Nebelkammer, 5 Flächenbrand
+static const uint8_t N_MODES = 4;
+static const char *MODE_NAMES[N_MODES] = {"Sanduhr", "Lavalampe", "Demo", "Flächenbrand"};
 static const uint32_t DEMO_MS = 30000;
-static const uint8_t DEMO_SCENES[] = {2, 0, 1, 3, 4};   // Engel zuerst (sonst sieht die Demo anfangs aus wie die Sanduhr), Sanduhr, Lavalampe, Glühwürmchen, Nebelkammer
+static const uint32_t DEMO_SAND_MS = 60000;   // die Sanduhr läuft in der Demo 1 min und ganz durch
+static const uint16_t DEMO_SAND_S = 60;
+static const uint8_t DEMO_SCENES[] = {5, 2, 0, 1, 3, 4};   // Flächenbrand, Engel, Sanduhr, Lavalampe, Glühwürmchen, Nebelkammer
 static uint8_t demoIdx = 0;
 static uint32_t demoSince = 0;
 
 // Was gerade gezeigt wird: in der Demo die aktuelle Szene, sonst die gewählte Betriebsart
-static uint8_t scene() { return settings.mode == 2 ? DEMO_SCENES[demoIdx] : settings.mode; }
+static uint8_t scene() { return settings.mode == 2 ? DEMO_SCENES[demoIdx] : settings.mode == 3 ? 5 : settings.mode; }
+// Sanduhr-Laufzeit: in der Demo immer 1 min, sonst die eingestellte
+static uint16_t sandDurationS() { return settings.mode == 2 ? DEMO_SAND_S : settings.durationS(); }
 
 static float lastGy = 1;   // zuletzt gemessene Schwerkraft in y: wo gerade oben ist
 static void enterScene(uint8_t s) {
@@ -57,6 +65,7 @@ static void enterScene(uint8_t s) {
   if (s == 4) Chamber::reset();
   if (s == 1) Lava::reset();
   if (s == 2) Angel::reset();
+  if (s == 5) Fire::reset();
 }
 
 // Lage von Hand (ohne Sensor oder zum Testen): Azimut = Drehung in der Matrixebene
@@ -116,7 +125,7 @@ static void drawOverlay() {
   } else if (overlay == OV_VERSION) {
     drawTicker(overlayText, y0 + 1, overlayColor, overlayStart);
   } else if (overlay == OV_MODE) {
-    Leds::number(settings.mode + 1, y0 + 1, CRGB(120, 200, 255));   // 1 Sanduhr, 2 Lavalampe, 3 Demo
+    Leds::number(settings.mode + 1, y0 + 1, CRGB(120, 200, 255));   // 1 Sanduhr, 2 Lavalampe, 3 Demo, 4 Flächenbrand
   } else if (overlay == OV_SEARCH) {
     int k = (millis() / 150) % MATRIX_W;
     Leds::set(k, y0 + 3, CRGB(40, 120, 255));
@@ -155,7 +164,7 @@ static void drawUpdate() {
 
 static void printHelp() {
   Serial.println("Befehle: a Helligkeit, b Laufzeit (Lavalampe: Farbe), u Update suchen, w WLAN einrichten,\n"
-                 "         g Betriebsart (Sanduhr/Lavalampe/Demo), r neu starten, t Testbild, i Sensorwerte, k Touch-Werte, s Status,\n"
+                 "         g Betriebsart (Sanduhr/Lavalampe/Demo/Flächenbrand), r neu starten, t Testbild, i Sensorwerte, k Touch-Werte, s Status,\n"
                  "         m Matrix 16/32, n WLAN-Netze, ? Hilfe\n"
                  "         , . Azimut -/+5°, - + Elevation -/+5°, 0 Lage wieder vom Sensor");
 }
@@ -194,6 +203,7 @@ static Touch::Event serialCommands() {
       Angel::begin(settings.height);
       Swarm::begin(settings.height);
       Chamber::begin(settings.height);
+      Fire::begin(settings.height);
       Serial.printf("Matrix jetzt %dx%d (gespeichert)\n", MATRIX_W, settings.height);
     }
     if (c == 's')
@@ -229,6 +239,7 @@ void setup() {
   Angel::begin(h);
   Swarm::begin(h);
   Chamber::begin(h);
+  Fire::begin(h);
   Net::begin();
   Updater::begin();
   printHelp();
@@ -318,10 +329,20 @@ void loop() {
       gy = Imu::gy();
     }
     lastGy = gy;
-    if (settings.mode == 2 && (int32_t)(now - demoSince) >= (int32_t)DEMO_MS) {
+    if (settings.mode == 2 && (int32_t)(now - demoSince) >= (int32_t)(scene() == 0 ? DEMO_SAND_MS : DEMO_MS)) {
       demoSince = now;
       demoIdx = (demoIdx + 1) % sizeof(DEMO_SCENES);
       enterScene(scene());
+    }
+    if (scene() == 5) {
+      uint32_t t0 = micros();
+      Fire::step(gx, gy, dt);
+      Leds::clear();
+      Fire::render(dt);
+      simUs = (simUs * 7 + (micros() - t0)) / 8;
+      drawOverlay();
+      Leds::show(settings.brightness());
+      return;
     }
     if (scene() == 4) {
       uint32_t t0 = micros();
@@ -365,7 +386,7 @@ void loop() {
       return;
     }
     uint32_t t0 = micros();
-    Sand::step(gx, gy, dt, Sand::count() / (float)settings.durationS());
+    Sand::step(gx, gy, dt, Sand::count() / (float)sandDurationS());
     simUs = (simUs * 7 + (micros() - t0)) / 8;
     // Ohne Sensor (Prototyp) dreht sich die Sanduhr selbst um, sobald oben alles durchgelaufen ist
     // (spätestens nach doppelter Laufzeit, falls ein Korn oben hängen bleibt)
@@ -374,7 +395,7 @@ void loop() {
       bool empty = Sand::upperCount() == 0;
       if (empty && !emptySince) emptySince = now;
       if (!empty) emptySince = 0;
-      if ((emptySince && now - emptySince > 3000) || now - lastTurn > 2000UL * settings.durationS() + 10000) {
+      if ((emptySince && now - emptySince > 3000) || now - lastTurn > 2000UL * sandDurationS() + 10000) {
         Sand::turn();
         emptySince = 0;
         lastTurn = now;

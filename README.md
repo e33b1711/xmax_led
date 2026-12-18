@@ -13,7 +13,7 @@ später per Update übers Internet, nachts automatisch.
 | `firmware/` | PlatformIO-Projekt für den ESP32 |
 | `tools/` | Release bauen und signieren, für alle freigeben, Notbremse |
 | `ota/` | Update-Manifeste, die die Sanduhren abfragen (`manifest-test.json`, `manifest-stabil.json`) |
-| `simulation/` | Browser-Simulationen: Sanduhr/Uhr/Ball, Wasserglas |
+| `simulation/` | Browser-Simulationen: Sanduhr/Uhr/Ball, Wasserglas, Flächenbrand u. a. |
 | `hardware/` | Schaltplan (`schaltplan.html`, im Browser öffnen) |
 | `gehaeuse/` | Druckbares Gehäuse (OpenSCAD, Bohrschablone, 3D-Ansicht), siehe [README](gehaeuse/README.md) |
 | `verpackung/` | Verpackung „Weihnachtsflipper“: 3D-Ansicht und druckbare Faltschachtel, siehe [README](verpackung/README.md) |
@@ -23,10 +23,11 @@ später per Update übers Internet, nachts automatisch.
 | | |
 |---|---|
 | Umdrehen | Sand läuft in die andere Hälfte |
+| Flächenbrand | Landschaft aus Gras, Busch, Wald und Felsen; ein Blitz zündet sie, die Front läuft mit dem wechselnden Wind und bergauf schneller, danach wächst alles nach. Schütteln löst Blitze aus |
 | Lavalampe | warme Blasen steigen auf, kühlen ab und sinken; unten liegt immer der Lavasee (Kippen verlegt ihn), Schütteln wirbelt, Drehen in der Ebene lässt die Blasen nachschwingen (Gyro) |
 | Taste A kurz | Helligkeit (5 Stufen) |
 | Taste B kurz | Sanduhr: Laufzeit 1 (Standard) / 3 / 5 / 10 / 15 / 30 min, wird kurz als Zahl gezeigt; Lavalampe: Farbe Lava / Grün / Blau / Pink / Lila |
-| Taste A 5 s | Betriebsart wechseln: 1 Sanduhr → 2 Lavalampe → 3 Demo (Nummer wird kurz angezeigt). Nach dem Einschalten läuft immer die Demo: alle 30 s abwechselnd Engel, Sanduhr (Sand startet immer oben), Lavalampe, Glühwürmchen, Nebelkammer |
+| Taste A 5 s | Betriebsart wechseln: 1 Sanduhr → 2 Lavalampe → 3 Demo → 4 Flächenbrand (Nummer wird kurz angezeigt). Nach dem Einschalten läuft immer die Demo: abwechselnd je 30 s Flächenbrand, Engel, Sanduhr (1 min Laufzeit, 60 s lang, Sand startet immer oben), Lavalampe, Glühwürmchen, Nebelkammer |
 | Taste B 5 s | jetzt nach Updates suchen; ist alles aktuell, läuft die eigene Versionsnummer grün durch (rot: Suche fehlgeschlagen). Beim Laden läuft die neue Versionsnummer über dem Fortschritt, nach dem Neustart noch einmal |
 | A + B 5 s | WLAN einrichten: WLAN-Symbol blinkt, Handy mit „Sanduhr-XXXX“ verbinden, Netz wählen |
 
@@ -47,7 +48,7 @@ pio run -e prototyp16 -t upload -t monitor     # Prototyp mit einer 16×16
 ```
 
 Serielle Konsole (115200 Baud): `t` Testbild, `i` Sensorwerte, `k` Touch-Werte, `s` Status, `?` Hilfe,
-`m` Matrixhöhe 16/32 umschalten (wird im Gerät gespeichert), `g` Betriebsart (Sanduhr → Lavalampe → Demo), `r` neu starten, `n` sichtbare WLAN-Netze mit Pegel.
+`m` Matrixhöhe 16/32 umschalten (wird im Gerät gespeichert), `g` Betriebsart (Sanduhr → Lavalampe → Demo → Flächenbrand), `r` neu starten, `n` sichtbare WLAN-Netze mit Pegel.
 Lage von Hand (ohne Sensor): `,` / `.` Azimut −/+5° (Drehung in der Ebene, 180° = auf dem Kopf),
 `-` / `+` Elevation −/+5° (nach hinten kippen, 90° = flach), `0` Lage wieder vom Sensor.
 Die Tasten lassen sich dort ersetzen (Prototyp ohne Touch): `a` wie Taste A, `b` wie Taste B,
@@ -126,6 +127,7 @@ Schaltplan: `hardware/schaltplan.html` (online: https://claude.ai/artifact/3Tvs9
 | `simulation/engel.html` | 16×32: Pixel-Engel (13×15, eigener Entwurf), fliegt frei und folgt der Schwerkraft, fängt sich nach dem Umdrehen | https://claude.ai/artifact/7jYZr5uYaBg5HvRB1Ty3zB |
 | `simulation/schwarm.html` | 16×32: Glühwürmchen-Schwarm (Boids), blinken weich, Leuchtschweife, folgen sanft der Schwerkraft, Schütteln zerstreut | https://claude.ai/artifact/9LxbqPVBGW99exhRr1UJWM |
 | `simulation/nebelkammer.html` | 16×32: Nebelkammer, nachleuchtende Teilchenspuren im Magnetfeld (Myonen von oben gegen die Schwerkraft, Elektronenspiralen, Paarbildung, V-Zerfall), Schütteln löst Schauer aus | https://claude.ai/artifact/WNPfYWg4Nmrt6BPqeWSfEX |
+| `simulation/flaechenbrand.html` | 16×32: Flächenbrand (Zellautomat), Gras/Busch/Wald mit eigenen Brandeigenschaften, Felsen, Wind und Auftrieb, Aufheizen, Glut, Nachwachsen | – |
 | `simulation/glas.html` | 8×32 als oben offenes Glas: Wasser kippen, ausgießen, nachfüllen | https://claude.ai/artifact/BgBgS6anMkW49H1yR6XqMF |
 
 Die Sand-Physik der Firmware (`firmware/src/sand.cpp`) ist aus `sanduhr.html` übertragen.

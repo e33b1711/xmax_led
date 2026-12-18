@@ -2,6 +2,8 @@
 
 ## Firmware
 
+- Idee: weitere Zellautomaten-Szenen, z. B. Bakterien-/Pilzkolonien, die nach Schere-Stein-Papier
+  gegeneinander kämpfen und bei leerem Nährboden absterben, oder Game of Life mit Nachleuchten.
 - Matrix per Timer abschalten (z. B. nachts) über das MOSFET-Modul an GPIO25. Im Aus-Zustand die
   Datenleitung auf HIGH legen, sonst fließt über DIN etwas Strom in die Matrix.
 
