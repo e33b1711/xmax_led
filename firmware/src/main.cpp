@@ -3,9 +3,10 @@
 // Bedienung:
 //   Taste A kurz        Helligkeit (5 Stufen)
 //   Taste B kurz        Sanduhr: Laufzeit (1, 3, 5, 10, 15, 30 min), wird kurz als Zahl gezeigt
-//                       Lavalampe: Farbe (Lava, Grün, Blau, Pink, Lila)
-//   Taste A 5 s         Betriebsart wechseln: Sanduhr -> Lavalampe -> Demo -> Flächenbrand
-//                       (Demo: Flächenbrand, Engel, Sanduhr (1 min, 60 s lang), Lavalampe, Glühwürmchen, Nebelkammer; sonst je 30 s)
+//                       Lavalampe: Farbe (Lava, Grün, Blau, Pink, Lila); Claude: Mütze auf/ab
+//   Taste A 5 s         Betriebsart wechseln: Claude -> Sanduhr -> Lavalampe -> Demo -> Flächenbrand
+//                       (Demo: Flächenbrand, Claude, Engel, Sanduhr (1 min, 60 s lang), Lavalampe, Glühwürmchen,
+//                       Nebelkammer; sonst je 30 s)
 //   Taste B 5 s         jetzt nach Updates suchen
 //   A + B 5 s           WLAN einrichten (eigenes WLAN "Sanduhr-XXXX", Handy verbinden)
 //   Umdrehen            Sand läuft in die andere Richtung - wie bei einer echten Sanduhr
@@ -26,6 +27,7 @@
 #include "swarm.h"
 #include "chamber.h"
 #include "fire.h"
+#include "claude.h"
 #include "imu.h"
 #include "touch.h"
 #include "net.h"
@@ -41,22 +43,23 @@ static uint32_t manualRuns = 0;
 static bool streamImu = false, streamTouch = false;
 static uint32_t simUs = 0;   // Rechenzeit der Simulation je Bild (geglättet), für den Status
 
-// Betriebsarten: 0 Sanduhr, 1 Lavalampe, 2 Demo (wechselt zwischen den Bildern), 3 Flächenbrand.
-// Der Flächenbrand steht hinten, damit gespeicherte Betriebsarten ihre Bedeutung behalten.
-// Bilder (scene): 0 Sanduhr, 1 Lavalampe, 2 Engel, 3 Glühwürmchen, 4 Nebelkammer, 5 Flächenbrand
-static const uint8_t N_MODES = 4;
-static const char *MODE_NAMES[N_MODES] = {"Sanduhr", "Lavalampe", "Demo", "Flächenbrand"};
+// Betriebsarten: 0 Claude, 1 Sanduhr, 2 Lavalampe, 3 Demo (wechselt zwischen den Bildern), 4 Flächenbrand.
+// Nach dem Einschalten läuft immer die Demo, die gespeicherte Nummer zählt also nicht.
+// Bilder (scene): 0 Sanduhr, 1 Lavalampe, 2 Engel, 3 Glühwürmchen, 4 Nebelkammer, 5 Flächenbrand, 6 Claude
+enum Mode : uint8_t { M_CLAUDE, M_SAND, M_LAVA, M_DEMO, M_FIRE, N_MODES };
+static const char *MODE_NAMES[N_MODES] = {"Claude", "Sanduhr", "Lavalampe", "Demo", "Flächenbrand"};
+static const uint8_t MODE_SCENE[N_MODES] = {6, 0, 1, 0, 5};
 static const uint32_t DEMO_MS = 30000;
 static const uint32_t DEMO_SAND_MS = 60000;   // die Sanduhr läuft in der Demo 1 min und ganz durch
 static const uint16_t DEMO_SAND_S = 60;
-static const uint8_t DEMO_SCENES[] = {5, 2, 0, 1, 3, 4};   // Flächenbrand, Engel, Sanduhr, Lavalampe, Glühwürmchen, Nebelkammer
+static const uint8_t DEMO_SCENES[] = {5, 6, 2, 0, 1, 3, 4};   // Flächenbrand, Claude, Engel, Sanduhr, Lavalampe, Glühwürmchen, Nebelkammer
 static uint8_t demoIdx = 0;
 static uint32_t demoSince = 0;
 
 // Was gerade gezeigt wird: in der Demo die aktuelle Szene, sonst die gewählte Betriebsart
-static uint8_t scene() { return settings.mode == 2 ? DEMO_SCENES[demoIdx] : settings.mode == 3 ? 5 : settings.mode; }
+static uint8_t scene() { return settings.mode == M_DEMO ? DEMO_SCENES[demoIdx] : MODE_SCENE[settings.mode % N_MODES]; }
 // Sanduhr-Laufzeit: in der Demo immer 1 min, sonst die eingestellte
-static uint16_t sandDurationS() { return settings.mode == 2 ? DEMO_SAND_S : settings.durationS(); }
+static uint16_t sandDurationS() { return settings.mode == M_DEMO ? DEMO_SAND_S : settings.durationS(); }
 
 static float lastGy = 1;   // zuletzt gemessene Schwerkraft in y: wo gerade oben ist
 static void enterScene(uint8_t s) {
@@ -66,6 +69,7 @@ static void enterScene(uint8_t s) {
   if (s == 1) Lava::reset();
   if (s == 2) Angel::reset();
   if (s == 5) Fire::reset();
+  if (s == 6) Claude::reset();
 }
 
 // Lage von Hand (ohne Sensor oder zum Testen): Azimut = Drehung in der Matrixebene
@@ -125,7 +129,7 @@ static void drawOverlay() {
   } else if (overlay == OV_VERSION) {
     drawTicker(overlayText, y0 + 1, overlayColor, overlayStart);
   } else if (overlay == OV_MODE) {
-    Leds::number(settings.mode + 1, y0 + 1, CRGB(120, 200, 255));   // 1 Sanduhr, 2 Lavalampe, 3 Demo, 4 Flächenbrand
+    Leds::number(settings.mode + 1, y0 + 1, CRGB(120, 200, 255));   // 1 Claude, 2 Sanduhr, 3 Lavalampe, 4 Demo, 5 Flächenbrand
   } else if (overlay == OV_SEARCH) {
     int k = (millis() / 150) % MATRIX_W;
     Leds::set(k, y0 + 3, CRGB(40, 120, 255));
@@ -164,7 +168,7 @@ static void drawUpdate() {
 
 static void printHelp() {
   Serial.println("Befehle: a Helligkeit, b Laufzeit (Lavalampe: Farbe), u Update suchen, w WLAN einrichten,\n"
-                 "         g Betriebsart (Sanduhr/Lavalampe/Demo/Flächenbrand), r neu starten, t Testbild, i Sensorwerte, k Touch-Werte, s Status,\n"
+                 "         g Betriebsart (Claude/Sanduhr/Lavalampe/Demo/Flächenbrand), r neu starten, t Testbild, i Sensorwerte, k Touch-Werte, s Status,\n"
                  "         m Matrix 16/32, n WLAN-Netze, ? Hilfe\n"
                  "         , . Azimut -/+5°, - + Elevation -/+5°, 0 Lage wieder vom Sensor");
 }
@@ -204,6 +208,7 @@ static Touch::Event serialCommands() {
       Swarm::begin(settings.height);
       Chamber::begin(settings.height);
       Fire::begin(settings.height);
+      Claude::begin(settings.height);
       Serial.printf("Matrix jetzt %dx%d (gespeichert)\n", MATRIX_W, settings.height);
     }
     if (c == 's')
@@ -224,7 +229,7 @@ void setup() {
   pinMode(LED_PIN, OUTPUT);
   digitalWrite(LED_PIN, LOW);
   settings.load();
-  settings.mode = 2;   // nach dem Einschalten immer die Demo
+  settings.mode = M_DEMO;   // nach dem Einschalten immer die Demo
   int h = settings.height;
   Leds::begin(h);
   Serial.begin(115200);
@@ -240,6 +245,7 @@ void setup() {
   Swarm::begin(h);
   Chamber::begin(h);
   Fire::begin(h);
+  Claude::begin(h);
   Net::begin();
   Updater::begin();
   printHelp();
@@ -275,6 +281,10 @@ void loop() {
       showOverlay(OV_BRIGHT, 1200);
       break;
     case Touch::B_SHORT:
+      if (scene() == 6) {
+        Claude::toggleHat();
+        break;
+      }
       if (scene() == 1) {
         settings.lavaColor = (settings.lavaColor + 1) % Lava::N_COLORS;
         settings.save();
@@ -329,10 +339,20 @@ void loop() {
       gy = Imu::gy();
     }
     lastGy = gy;
-    if (settings.mode == 2 && (int32_t)(now - demoSince) >= (int32_t)(scene() == 0 ? DEMO_SAND_MS : DEMO_MS)) {
+    if (settings.mode == M_DEMO && (int32_t)(now - demoSince) >= (int32_t)(scene() == 0 ? DEMO_SAND_MS : DEMO_MS)) {
       demoSince = now;
       demoIdx = (demoIdx + 1) % sizeof(DEMO_SCENES);
       enterScene(scene());
+    }
+    if (scene() == 6) {
+      uint32_t t0 = micros();
+      Claude::step(gx, gy, dt);
+      Leds::clear();
+      Claude::render(dt);
+      simUs = (simUs * 7 + (micros() - t0)) / 8;
+      drawOverlay();
+      Leds::show(settings.brightness());
+      return;
     }
     if (scene() == 5) {
       uint32_t t0 = micros();
