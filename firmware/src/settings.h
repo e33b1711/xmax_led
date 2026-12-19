@@ -17,6 +17,11 @@ struct Settings {
   uint8_t lavaColor = 0;       // Lavalampe: Farbe (Index in Lava::COLORS)
   uint8_t height = 0;          // Matrixhöhe 16 oder 32; beim ersten Start = MATRIX_H
 
+  // Sensor mounting found by the two-pose calibration: rows = matrix x (right), y (down) and
+  // normal (into the matrix) in sensor axes. Not set = default mounting from config.h.
+  bool mountSet = false;
+  float mount[9] = {0};
+
   void load();
   void save();
   uint16_t durationS() const { return DURATIONS_S[durIdx % N_DUR]; }

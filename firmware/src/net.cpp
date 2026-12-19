@@ -3,7 +3,9 @@
 #include <WebServer.h>
 #include <DNSServer.h>
 #include <time.h>
+#include <mbedtls/md.h>
 #include "config.h"
+#include "imu.h"
 #include "settings.h"
 #include "updater.h"
 
@@ -110,6 +112,92 @@ void begin() {
   }
 }
 
+// ---------- Service page (PIN): sensor mounting ----------
+static String session;                 // cookie value while logged in, empty = nobody
+static uint8_t pinFails = 0;
+static uint32_t pinLockMs = 0;         // start of the lock after too many wrong PINs
+static const uint8_t PIN_TRIES = 5;
+static const uint32_t PIN_LOCK = 60 * 1000;
+
+#ifdef SERVICE_PIN_HASH
+static bool pinOk(const String &pin) {
+  String msg = "xmax_led|" + pin;
+  uint8_t h[32];
+  mbedtls_md(mbedtls_md_info_from_type(MBEDTLS_MD_SHA256), (const uint8_t *)msg.c_str(), msg.length(), h);
+  char hex[65];
+  for (int i = 0; i < 32; i++) sprintf(hex + 2 * i, "%02x", h[i]);
+  return !strcmp(hex, SERVICE_PIN_HASH);
+}
+#endif
+
+static bool loggedIn() {
+  return session.length() && server.header("Cookie").indexOf("sid=" + session) >= 0;
+}
+
+static void sendService(const String &msg, bool ok = true) {
+  String h = F("<!doctype html><html lang=de><meta charset=utf-8><meta name=viewport content='width=device-width,initial-scale=1'>"
+               "<title>Service</title><style>body{font-family:system-ui,sans-serif;max-width:420px;margin:24px auto;padding:0 16px;"
+               "background:#14110d;color:#eee}input,button{width:100%;font-size:17px;padding:12px;margin:6px 0 14px;box-sizing:border-box;"
+               "border-radius:6px;border:1px solid #555;background:#221d17;color:#eee}button{background:#f0a63a;color:#000;border:0;font-weight:600}"
+               "button.s{background:#332c24;color:#eee}a{color:#f0a63a}.m{padding:10px;border-radius:6px;background:#1f3a24}.e{background:#4a1f1a}"
+               "</style><h2>Service</h2>");
+  if (msg.length()) h += String("<p class='m") + (ok ? "" : " e") + "'>" + msg + "</p>";
+  if (!loggedIn()) {
+    h += F("<form method=post action=/login><label>PIN</label><input name=pin type=password inputmode=numeric autocomplete=off>"
+           "<button>Weiter</button></form>");
+  } else {
+    h += String("<h3>Einbaulage des Sensors</h3><p>Aktuell: ") + (Imu::calibrated() ? "eingemessen" : "Standard") + "</p>";
+    h += F("<p>1. Sanduhr hochkant aufrecht auf die schmale Seite stellen. Der Pfeil auf der Matrix muss nach oben zeigen. Stillhalten.</p>"
+           "<form method=post action=/cal1><button>Jetzt steht sie aufrecht</button></form>"
+           "<p>2. Sanduhr flach auf das Gesicht legen (Matrix nach unten).</p>"
+           "<form method=post action=/cal2><button>Jetzt liegt sie auf dem Gesicht</button></form>"
+           "<form method=post action=/cal0><button class=s>Auf Standard zurücksetzen</button></form>");
+  }
+  h += F("<p><a href=/>Zurück</a></p>");
+  server.send(200, "text/html", h);
+}
+
+static void calibrate(const char *(*fn)(), const char *done) {
+  if (!loggedIn()) { sendService("Bitte zuerst die PIN eingeben.", false); return; }
+  portalStart = millis();              // keep the portal open while someone works on it
+  const char *err = fn();
+  sendService(err ? err : done, !err);
+}
+
+static void setupService() {
+  static const char *headers[] = {"Cookie"};
+  server.collectHeaders(headers, 1);
+  server.on("/service", HTTP_GET, [] { sendService(""); });
+  server.on("/login", HTTP_POST, [] {
+#ifdef SERVICE_PIN_HASH
+    if (pinFails >= PIN_TRIES) {
+      if (millis() - pinLockMs < PIN_LOCK) { sendService("Zu viele Fehlversuche. Bitte 1 Minute warten.", false); return; }
+      pinFails = 0;
+    }
+    if (!pinOk(server.arg("pin"))) {
+      if (++pinFails >= PIN_TRIES) pinLockMs = millis();
+      sendService("Falsche PIN.", false);
+      return;
+    }
+    pinFails = 0;
+    session = String(esp_random(), HEX) + String(esp_random(), HEX);
+    portalStart = millis();
+    server.sendHeader("Set-Cookie", "sid=" + session + "; HttpOnly; SameSite=Strict; Path=/");
+    server.sendHeader("Location", "/service");
+    server.send(303, "text/plain", "");
+#else
+    sendService("In dieser Firmware ist keine Service-PIN hinterlegt.", false);
+#endif
+  });
+  server.on("/cal1", HTTP_POST, [] { calibrate(Imu::calibrateUpright, "Aufrechte Lage gemessen. Jetzt auf das Gesicht legen."); });
+  server.on("/cal2", HTTP_POST, [] {
+    calibrate(Imu::calibrateFaceDown, "Gespeichert. Sanduhr aufrichten und drehen: Der grüne Pfeil muss immer nach oben zeigen.");
+  });
+  server.on("/cal0", HTTP_POST, [] {
+    calibrate([]() -> const char * { Imu::resetMount(); return nullptr; }, "Standard-Einbaulage wiederhergestellt.");
+  });
+}
+
 static String page() {
   String h = F("<!doctype html><html lang=de><meta charset=utf-8><meta name=viewport content='width=device-width,initial-scale=1'>"
                "<title>Sanduhr einrichten</title><style>body{font-family:system-ui,sans-serif;max-width:420px;margin:24px auto;padding:0 16px;"
@@ -123,7 +211,7 @@ static String page() {
          "<label>Passwort</label><input name=p type=password><label>Update-Kanal</label><select name=c>");
   h += String("<option value=stabil") + (settings.channel == "stabil" ? " selected" : "") + ">stabil</option>";
   h += String("<option value=test") + (settings.channel == "test" ? " selected" : "") + ">test (Prototyp)</option>";
-  h += F("</select><button>Speichern und neu starten</button></form><p><small>Version " FW_VERSION "</small></p>");
+  h += F("</select><button>Speichern und neu starten</button></form><p><small>Version " FW_VERSION " · <a href=/service style='color:#aaa'>Service</a></small></p>");
   return h;
 }
 
@@ -148,6 +236,7 @@ void startPortal() {
     delay(1500);
     ESP.restart();
   });
+  setupService();
   // Handys prüfen auf Internet; jede fremde Adresse zur Einrichtungsseite umleiten
   server.onNotFound([] {
     server.sendHeader("Location", "http://" + WiFi.softAPIP().toString() + "/", true);
@@ -200,6 +289,7 @@ String status() {
 bool configured() { return settings.ssid.length() > 0; }
 bool ssidVisible() { return seen; }
 bool portalActive() { return portal; }
+bool serviceActive() { return portal && session.length(); }
 bool timeValid() { return time(nullptr) > 1700000000; }
 
 }  // namespace Net

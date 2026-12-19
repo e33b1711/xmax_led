@@ -152,6 +152,32 @@ static void drawPortal() {
   Leds::set(cx - 1, cy, c);
 }
 
+// Sensor mounting: which way is up. Before the calibration a fixed arrow to the top edge of the
+// matrix, afterwards a green one that follows the sensor and must always point up.
+static uint32_t arrowUntil = 0;
+static void drawUpArrow() {
+  Leds::clear();
+  float dx = 0, dy = -1;
+  bool live = Imu::calibrated() && Imu::ok();
+  if (live) {
+    float l = hypotf(Imu::gx(), Imu::gy());
+    if (l < 0.3f) return;                              // lying flat: no "up" in the plane
+    dx = -Imu::gx() / l;
+    dy = -Imu::gy() / l;
+  }
+  CRGB c = live ? CRGB(40, 220, 60) : CRGB(40, 120, 255);
+  float cx = (MATRIX_W - 1) / 2.0f, cy = (Leds::height() - 1) / 2.0f;
+  for (float s = -6; s <= 6; s += 0.5f) Leds::set(roundf(cx + dx * s), roundf(cy + dy * s), c);
+  for (float s = 0; s <= 4.5f; s += 0.5f)              // head: two strokes back from the tip
+    for (int side = -1; side <= 1; side += 2)
+      Leds::set(roundf(cx + dx * (6 - s) - dy * s * side), roundf(cy + dy * (6 - s) + dx * s * side), c);
+}
+
+static void calResult(const char *err, const char *done) {
+  Serial.println(err ? err : done);
+  arrowUntil = millis() + 120000;
+}
+
 static void drawUpdate() {
   Leds::clear();
   float p = Updater::progress();
@@ -170,6 +196,7 @@ static void printHelp() {
   Serial.println("Befehle: a Helligkeit, b Laufzeit (Lavalampe: Farbe), u Update suchen, w WLAN einrichten,\n"
                  "         g Betriebsart (Claude/Sanduhr/Lavalampe/Demo/Flächenbrand), r neu starten, t Testbild, i Sensorwerte, k Touch-Werte, s Status,\n"
                  "         m Matrix 16/32, n WLAN-Netze, ? Hilfe\n"
+                 "         l Sensor einmessen (dann 1 = steht aufrecht, 2 = liegt auf dem Gesicht), x Einbaulage auf Standard\n"
                  "         , . Azimut -/+5°, - + Elevation -/+5°, 0 Lage wieder vom Sensor");
 }
 
@@ -188,6 +215,15 @@ static Touch::Event serialCommands() {
     if (c == '?' || c == 'h') printHelp();
     if (c == 't') testUntil = millis() + 5000;
     if (c == 'i') streamImu = !streamImu;
+    if (c == 'l') {
+      arrowUntil = millis() + 120000;
+      Serial.printf("Einbaulage des Sensors: %s\n"
+                    "Hochkant aufrecht hinstellen (Pfeil auf der Matrix nach oben), dann 1.\n"
+                    "Danach flach auf das Gesicht legen, dann 2.\n", Imu::calibrated() ? "eingemessen" : "Standard");
+    }
+    if (c == '1') calResult(Imu::calibrateUpright(), "Aufrechte Lage gemessen. Jetzt auf das Gesicht legen, dann 2.");
+    if (c == '2') calResult(Imu::calibrateFaceDown(), "Einbaulage gespeichert. Der grüne Pfeil muss immer nach oben zeigen.");
+    if (c == 'x') { Imu::resetMount(); calResult(nullptr, "Standard-Einbaulage wiederhergestellt."); }
     if (c == 'k') streamTouch = !streamTouch;
     if (c == ',' || c == '<') changePose(-5, 0);
     if (c == '.' || c == '>') changePose(5, 0);
@@ -212,9 +248,9 @@ static Touch::Event serialCommands() {
       Serial.printf("Matrix jetzt %dx%d (gespeichert)\n", MATRIX_W, settings.height);
     }
     if (c == 's')
-      Serial.printf("Version %s, %s, Matrix %dx%d, Kanal %s, WLAN %s, Zeit %s, Sensor %s, Update: %s, Körner %d, Probe %s, Rechenzeit %.1f ms/Bild, Heap frei %u\n", FW_VERSION,
+      Serial.printf("Version %s, %s, Matrix %dx%d, Kanal %s, WLAN %s, Zeit %s, Sensor %s (%s), Update: %s, Körner %d, Probe %s, Rechenzeit %.1f ms/Bild, Heap frei %u\n", FW_VERSION,
                     MODE_NAMES[settings.mode % N_MODES], MATRIX_W, Leds::height(), settings.channel.c_str(), Net::status().c_str(),
-                    Net::timeValid() ? "ok" : "fehlt", Imu::ok() ? "ok" : "fehlt", Updater::lastResult(), Sand::count(),
+                    Net::timeValid() ? "ok" : "fehlt", Imu::ok() ? "ok" : "fehlt", Imu::calibrated() ? "eingemessen" : "Standardlage", Updater::lastResult(), Sand::count(),
                     Health::pending() ? "ja" : "nein", simUs / 1000.0f, ESP.getFreeHeap());
   }
   return ev;
@@ -324,6 +360,8 @@ void loop() {
 
   if (now < testUntil) {
     Leds::testPattern();
+  } else if (Net::serviceActive() || (int32_t)(arrowUntil - now) > 0) {
+    drawUpArrow();
   } else if (Net::portalActive()) {
     drawPortal();
   } else if (Updater::state() == Updater::DOWNLOADING) {

@@ -13,5 +13,6 @@ bool ssidVisible();        // eingetragenes Netz war beim letzten Suchen zu sehe
 void listNetworks();       // sichtbare Netze mit Pegel ausgeben (Konsole n)
 void startPortal();        // eigenes WLAN "Sanduhr-XXXX" mit Einrichtungsseite
 bool portalActive();
+bool serviceActive();      // someone is logged in on the service page (sensor mounting)
 String deviceName();
 }

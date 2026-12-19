@@ -18,6 +18,7 @@ void Settings::load() {
   height = p.getUChar("height", 0);
   mode = p.getUChar("mode", 0);
   lavaColor = p.getUChar("lcolor", 0);
+  mountSet = p.isKey("mount") && p.getBytes("mount", mount, sizeof(mount)) == sizeof(mount);
   p.end();
   bool changed = !hasDur;
   if (!hasMinute) {
@@ -44,5 +45,7 @@ void Settings::save() {
   p.putUChar("height", height);
   p.putUChar("mode", mode);
   p.putUChar("lcolor", lavaColor);
+  if (mountSet) p.putBytes("mount", mount, sizeof(mount));
+  else if (p.isKey("mount")) p.remove("mount");
   p.end();
 }

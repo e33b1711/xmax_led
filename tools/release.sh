@@ -13,6 +13,7 @@ REPO="e33b1711/xmax_led"
 
 [[ "$V" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "Version im Format 1.2.3"; exit 1; }
 [ -f "$KEY" ] || { echo "Signaturschlüssel fehlt: $KEY"; exit 1; }
+[ -f "$HOME/.config/xmax_led/service-pin" ] || { echo "Service-PIN fehlt: ~/.config/xmax_led/service-pin (4-12 Ziffern)"; exit 1; }
 [ -z "$(git status --porcelain)" ] || { echo "Erst alle Änderungen committen."; git status --short; exit 1; }
 [ "$(git branch --show-current)" = main ] || { echo "Nur vom Zweig main."; exit 1; }
 OLD=$(cat VERSION)

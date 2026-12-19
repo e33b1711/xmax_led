@@ -2,6 +2,7 @@
 #include <Wire.h>
 #include <ICM_20948.h>
 #include "config.h"
+#include "settings.h"
 
 namespace Imu {
 
@@ -19,6 +20,10 @@ static uint32_t motionMs = 0;
 static float gyro = 0;                // Drehrate um die Sensorachse senkrecht zur Matrix, °/s, roh
 static float gyroBias = 0;            // Nullpunkt, wird im Stillstand nachgeführt
 static bool biasSet = false;
+static float R[3][3];                 // matrix axes (x right, y down, normal into the matrix) in sensor axes
+static float upPose[3];               // first calibration pose
+static bool upPoseOk = false;          // taken and not used yet
+static uint32_t upPoseMs = 0;         // when it was taken
 static float w = 0;                   // Drehrate in der Matrixebene, rad/s, geglättet
 
 static bool readRegs(uint8_t reg, uint8_t *buf, uint8_t n) {
@@ -66,7 +71,27 @@ static bool bmiRead(float raw[3], float gyr[3]) {
   return true;
 }
 
+static float dot(const float *p, const float *q) { return p[0] * q[0] + p[1] * q[1] + p[2] * q[2]; }
+static void cross(const float *p, const float *q, float *r) {
+  r[0] = p[1] * q[2] - p[2] * q[1];
+  r[1] = p[2] * q[0] - p[0] * q[2];
+  r[2] = p[0] * q[1] - p[1] * q[0];
+}
+
+static void loadMount() {
+  if (settings.mountSet) {
+    memcpy(R, settings.mount, sizeof(R));
+  } else {
+    memset(R, 0, sizeof(R));
+    R[0][IMU_MX_AXIS] = IMU_MX_SIGN;
+    R[1][IMU_MY_AXIS] = IMU_MY_SIGN;
+    cross(R[0], R[1], R[2]);
+  }
+  biasSet = false;                    // the gyro axis may have changed
+}
+
 bool begin() {
+  loadMount();
   Wire.begin(I2C_SDA, I2C_SCL);
   Wire.setClock(400000);
   const uint8_t addrs[] = {0x68, 0x69};
@@ -91,14 +116,11 @@ bool begin() {
   return chip != NONE;
 }
 
-static float axis(int i, int sign) { return sign * a[i]; }
-
-void update() {
-  float raw[3], gyr[3];
+static bool readSensor(float raw[3], float gyr[3]) {
   if (chip == BMI160) {
-    if (!bmiRead(raw, gyr)) return;
+    return bmiRead(raw, gyr);
   } else if (chip == ICM20948) {
-    if (!icm.dataReady()) return;
+    if (!icm.dataReady()) return false;
     icm.getAGMT();
     raw[0] = icm.accX() / 1000.0f;    // mg -> g
     raw[1] = icm.accY() / 1000.0f;
@@ -106,27 +128,27 @@ void update() {
     gyr[0] = icm.gyrX();              // °/s
     gyr[1] = icm.gyrY();
     gyr[2] = icm.gyrZ();
-  } else {
-    return;
+    return true;
   }
+  return false;
+}
+
+void update() {
+  float raw[3], gyr[3];
+  if (!readSensor(raw, gyr)) return;
   for (int i = 0; i < 3; i++) a[i] += 0.35f * (raw[i] - a[i]);
   // Der Sensor misst die Gegenkraft zur Schwerkraft (+1 g nach oben) -> Vorzeichen umdrehen
-  m[0] = -axis(IMU_MX_AXIS, IMU_MX_SIGN);
-  m[1] = -axis(IMU_MY_AXIS, IMU_MY_SIGN);
-  int zAxis = 3 - IMU_MX_AXIS - IMU_MY_AXIS;
-  m[2] = -a[zAxis];
+  for (int i = 0; i < 3; i++) m[i] = -dot(R[i], a);
   float d = fabsf(raw[0] - last[0]) + fabsf(raw[1] - last[1]) + fabsf(raw[2] - last[2]);
   if (d > 0.08f) motionMs = millis();
   for (int i = 0; i < 3; i++) last[i] = raw[i];
 
-  // Drehung in der Matrixebene: um die Sensorachse senkrecht zur Matrix. Die Drehung von
-  // Matrix-x nach Matrix-y ist positiv um (x × y); daraus das Vorzeichen.
-  gyro = gyr[zAxis];
+  // Drehung in der Matrixebene: um die Normale (x × y), positiv von Matrix-x nach Matrix-y
+  gyro = dot(R[2], gyr);
   if (!biasSet) { gyroBias = gyro; biasSet = true; }
   // Nullpunkt nachführen, solange die Sanduhr ruhig liegt (Gyros driften mit der Temperatur)
   if (millis() - motionMs > 1000 && fabsf(gyro - gyroBias) < 5) gyroBias += 0.02f * (gyro - gyroBias);
-  int cyc = ((IMU_MY_AXIS - IMU_MX_AXIS + 3) % 3) == 1 ? 1 : -1;
-  float rate = (gyro - gyroBias) * DEG_TO_RAD * IMU_MX_SIGN * IMU_MY_SIGN * cyc;
+  float rate = (gyro - gyroBias) * DEG_TO_RAD;
   if (fabsf(rate) < 0.05f) rate = 0;  // Rauschen unterdrücken
   w += 0.5f * (rate - w);
 }
@@ -137,6 +159,71 @@ float gy() { return m[1]; }
 float gz() { return m[2]; }
 float spin() { return w; }
 uint32_t lastMotionMs() { return motionMs; }
+
+// ---------- Mounting calibration ----------
+static const char *measure(float out[3]) {
+  if (chip == NONE) return "Kein Lagesensor gefunden.";
+  float sum[3] = {0, 0, 0}, lo[3] = {9, 9, 9}, hi[3] = {-9, -9, -9}, raw[3], gyr[3];
+  int n = 0;
+  for (uint32_t t0 = millis(); millis() - t0 < 1000; delay(5)) {
+    if (!readSensor(raw, gyr)) continue;
+    for (int i = 0; i < 3; i++) {
+      sum[i] += raw[i];
+      lo[i] = min(lo[i], raw[i]);
+      hi[i] = max(hi[i], raw[i]);
+    }
+    n++;
+  }
+  if (n < 20) return "Der Sensor liefert zu wenige Werte.";
+  for (int i = 0; i < 3; i++) {
+    if (hi[i] - lo[i] > 0.15f) return "Nicht ruhig genug. Bitte stillhalten und noch einmal.";
+    out[i] = sum[i] / n;
+  }
+  float len = sqrtf(dot(out, out));
+  if (len < 0.8f || len > 1.2f) return "Unplausible Sensorwerte. Bitte noch einmal.";
+  for (int i = 0; i < 3; i++) out[i] /= len;
+  return nullptr;
+}
+
+const char *calibrateUpright() {
+  const char *err = measure(upPose);
+  upPoseOk = !err;
+  upPoseMs = millis();
+  return err;
+}
+
+const char *calibrateFaceDown() {
+  if (!upPoseOk || millis() - upPoseMs > 10 * 60000UL) return "Bitte zuerst die aufrechte Lage messen.";
+  float face[3];
+  if (const char *err = measure(face)) return err;
+  // The sensor reads the reaction to gravity. Upright: gravity = matrix y, so y = -reading.
+  // On its face gravity points out of the front, so the normal (into the matrix) = reading.
+  float y[3] = {-upPose[0], -upPose[1], -upPose[2]}, n[3], x[3];
+  float c = dot(face, y);
+  if (fabsf(c) > 0.35f) return "Die beiden Lagen passen nicht zusammen (kein rechter Winkel). Bitte von vorne.";
+  float len = sqrtf(1 - c * c);
+  for (int i = 0; i < 3; i++) n[i] = (face[i] - c * y[i]) / len;
+  cross(y, n, x);
+  for (int i = 0; i < 3; i++) {
+    settings.mount[i] = x[i];
+    settings.mount[3 + i] = y[i];
+    settings.mount[6 + i] = n[i];
+  }
+  settings.mountSet = true;
+  settings.save();
+  loadMount();
+  upPoseOk = false;
+  return nullptr;
+}
+
+void resetMount() {
+  settings.mountSet = false;
+  settings.save();
+  loadMount();
+  upPoseOk = false;
+}
+
+bool calibrated() { return settings.mountSet; }
 
 void debugPrint() {
   if (chip == NONE) return;
