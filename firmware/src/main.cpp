@@ -47,7 +47,7 @@ static uint32_t simUs = 0;   // Rechenzeit der Simulation je Bild (geglättet), 
 // Nach dem Einschalten läuft immer die Demo, die gespeicherte Nummer zählt also nicht.
 // Bilder (scene): 0 Sanduhr, 1 Lavalampe, 2 Engel, 3 Glühwürmchen, 4 Nebelkammer, 5 Flächenbrand, 6 Claude
 enum Mode : uint8_t { M_CLAUDE, M_SAND, M_LAVA, M_DEMO, M_FIRE, N_MODES };
-static const char *MODE_NAMES[N_MODES] = {"Claude", "Sanduhr", "Lavalampe", "Demo", "Flächenbrand"};
+static_assert(N_MODE_NAMES == N_MODES && N_LAVA_NAMES == Lava::N_COLORS, "names in settings.h out of date");
 static const uint8_t MODE_SCENE[N_MODES] = {6, 0, 1, 0, 5};
 static const uint32_t DEMO_MS = 30000;
 static const uint32_t DEMO_SAND_MS = 60000;   // die Sanduhr läuft in der Demo 1 min und ganz durch
@@ -309,6 +309,7 @@ void loop() {
   Imu::update();
 
   Touch::Event ev = Touch::update();
+  if (Net::checkActive()) ev = Touch::NONE;   // buttons are being tested
   if (cmd != Touch::NONE) ev = cmd;
   switch (ev) {
     case Touch::A_SHORT:
@@ -359,6 +360,15 @@ void loop() {
   }
 
   if (now < testUntil) {
+    Leds::testPattern();
+  } else if (Net::matrixStep() >= 0) {
+    static const CRGB STEP[4] = {CRGB::Red, CRGB::Green, CRGB::Blue, CRGB::White};
+    int s = Net::matrixStep();
+    if (s < 4) {
+      fill_solid(leds, Leds::count(), STEP[s]);
+      Leds::show(30);                           // every LED is on: keep the current low
+      return;
+    }
     Leds::testPattern();
   } else if (Net::serviceActive() || (int32_t)(arrowUntil - now) > 0) {
     drawUpArrow();

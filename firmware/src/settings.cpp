@@ -22,7 +22,7 @@ void Settings::load() {
   p.end();
   bool changed = !hasDur;
   if (!hasMinute) {
-    otaMinute = esp_random() % 180;   // 0-179 Minuten nach Beginn des Nachtfensters
+    otaMinute = esp_random() % OTA_MINUTES;   // 0-179 Minuten nach Beginn des Nachtfensters
     changed = true;
   }
   // Matrixhöhe beim ersten Start festhalten, damit spätere Updates sie nicht ändern
@@ -48,4 +48,29 @@ void Settings::save() {
   if (mountSet) p.putBytes("mount", mount, sizeof(mount));
   else if (p.isKey("mount")) p.remove("mount");
   p.end();
+}
+
+bool Settings::rewrite() {
+  Preferences p;
+  if (!p.begin("sanduhr", false)) return false;
+  bool ok = p.clear();
+  p.end();
+  save();
+  if (!p.begin("sanduhr", true)) return false;
+  ok = ok && p.getUChar("bright", 255) == brightIdx && p.getUChar("dur1", 255) == durIdx;
+  ok = ok && p.getString("ssid", "") == ssid && p.getString("pass", "") == pass && p.getString("channel", "") == channel;
+  ok = ok && p.getUChar("otamin", 255) == otaMinute && p.getUChar("height", 255) == height;
+  ok = ok && p.getUChar("mode", 255) == mode && p.getUChar("lcolor", 255) == lavaColor && p.isKey("mount") == mountSet;
+  if (ok && mountSet) {
+    float m[9];
+    ok = p.getBytes("mount", m, sizeof(m)) == sizeof(m) && !memcmp(m, mount, sizeof(m));
+  }
+  p.end();
+  return ok;
+}
+
+void Settings::factoryDefaults() {
+  *this = Settings();
+  height = MATRIX_H;
+  otaMinute = esp_random() % OTA_MINUTES;
 }

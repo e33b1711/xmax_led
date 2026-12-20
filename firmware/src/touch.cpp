@@ -5,6 +5,7 @@ namespace Touch {
 
 static const int PINS[4] = {TOUCH_A, TOUCH_B, TOUCH_C, TOUCH_D};
 static float base[4];
+static uint16_t val[4];                // last reading
 static bool held[4];
 static uint32_t since[4];
 static uint32_t relSince[4];          // seit wann der Wert über der Loslass-Schwelle liegt (0 = nicht)
@@ -37,7 +38,7 @@ Event update() {
   for (int i = 0; i < 4; i++) {
     before[i] = held[i];
     if (PINS[i] < 0) continue;
-    float v = readPin(PINS[i]);
+    float v = val[i] = readPin(PINS[i]);
     // Berührung senkt den Messwert deutlich (ESP32). Mit Abstand zum Grundwert entprellen.
     if (!held[i]) {
       pressCnt[i] = v < base[i] * 0.70f ? pressCnt[i] + 1 : 0;
@@ -71,6 +72,10 @@ Event update() {
   if (!anyHeld()) longFired = false;
   return ev;
 }
+
+bool isHeld(int i) { return held[i]; }
+uint16_t value(int i) { return val[i]; }
+uint16_t baseline(int i) { return (uint16_t)base[i]; }
 
 bool anyHeld() { return held[0] || held[1] || held[2] || held[3]; }
 

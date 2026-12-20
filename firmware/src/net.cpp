@@ -7,6 +7,7 @@
 #include "config.h"
 #include "imu.h"
 #include "settings.h"
+#include "touch.h"
 #include "updater.h"
 
 namespace Net {
@@ -112,7 +113,7 @@ void begin() {
   }
 }
 
-// ---------- Service page (PIN): sensor mounting ----------
+// ---------- Service page (PIN): check, all settings, sensor mounting, factory reset ----------
 static String session;                 // cookie value while logged in, empty = nobody
 static uint8_t pinFails = 0;
 static uint32_t pinLockMs = 0;         // start of the lock after too many wrong PINs
@@ -134,27 +135,208 @@ static bool loggedIn() {
   return session.length() && server.header("Cookie").indexOf("sid=" + session) >= 0;
 }
 
+static String esc(const String &s) {
+  String r;
+  for (char c : s) {
+    if (c == '&') r += "&amp;";
+    else if (c == '<') r += "&lt;";
+    else if (c == '>') r += "&gt;";
+    else if (c == '"') r += "&quot;";
+    else if (c == '\'') r += "&#39;";
+    else r += c;
+  }
+  return r;
+}
+
+static String serviceHead() {
+  return F("<!doctype html><html lang=de><meta charset=utf-8><meta name=viewport content='width=device-width,initial-scale=1'>"
+           "<title>Service</title><style>body{font-family:system-ui,sans-serif;max-width:420px;margin:24px auto;padding:0 16px;"
+           "background:#14110d;color:#eee}input,select,button{width:100%;font-size:17px;padding:12px;margin:6px 0 14px;box-sizing:border-box;"
+           "border-radius:6px;border:1px solid #555;background:#221d17;color:#eee}button{background:#f0a63a;color:#000;border:0;font-weight:600}"
+           "input[type=checkbox]{width:auto;margin-right:8px}small{color:#aaa}h3{margin-top:32px}"
+           "button.s{background:#332c24;color:#eee}a{color:#f0a63a}.m{padding:10px;border-radius:6px;background:#1f3a24}.e{background:#4a1f1a}"
+           "</style><h2>Service</h2>");
+}
+
+static String option(int value, const String &name, bool selected) {
+  return "<option value=" + String(value) + (selected ? " selected>" : ">") + name + "</option>";
+}
+
+// Form with every stored setting
+static String settingsForm() {
+  String h = F("<h3>Einstellungen</h3><form method=post action=/settings><label>Helligkeit</label><select name=bright>");
+  for (int i = 0; i < N_BRIGHT; i++) h += option(i, "Stufe " + String(i + 1), i == settings.brightIdx);
+  h += F("</select><label>Laufzeit der Sanduhr</label><select name=dur>");
+  for (int i = 0; i < N_DUR; i++) h += option(i, String(DURATIONS_S[i] / 60) + " min", i == settings.durIdx);
+  h += F("</select><label>Betriebsart <small>(nach dem Einschalten läuft immer die Demo)</small></label><select name=mode>");
+  for (int i = 0; i < N_MODE_NAMES; i++) h += option(i, MODE_NAMES[i], i == settings.mode);
+  h += F("</select><label>Farbe der Lavalampe</label><select name=lava>");
+  for (int i = 0; i < N_LAVA_NAMES; i++) h += option(i, LAVA_NAMES[i], i == settings.lavaColor);
+  h += F("</select><label>Matrix</label><select name=height>");
+  h += option(16, "16 × 16", settings.height == 16) + option(32, "16 × 32", settings.height == 32);
+  h += F("</select><label>WLAN-Name <small>(leer = kein WLAN)</small></label><input name=ssid maxlength=32 autocomplete=off value=\"");
+  h += esc(settings.ssid) + "\"><label>WLAN-Passwort <small>(" + (settings.pass.length() ? "gesetzt" : "nicht gesetzt");
+  h += F("; leer = behalten, bei neuem WLAN-Namen = offenes Netz)</small></label><input name=pass type=password maxlength=63 autocomplete=off>"
+         "<label>Update-Kanal</label><select name=channel>");
+  h += String("<option value=stabil") + (settings.channel == "test" ? "" : " selected") + ">stabil</option>";
+  h += String("<option value=test") + (settings.channel == "test" ? " selected" : "") + ">test (Prototyp)</option>";
+  h += "</select><label>Update-Minute <small>(0-" + String(OTA_MINUTES - 1) + " nach " + String(OTA_NIGHT_FROM) +
+       ":00 Uhr)</small></label><input name=otamin type=number min=0 max=" + String(OTA_MINUTES - 1) + " value=" + String(settings.otaMinute) + ">";
+  h += F("<button>Alles neu schreiben und neu starten</button></form>");
+  return h;
+}
+
 static void sendService(const String &msg, bool ok = true) {
-  String h = F("<!doctype html><html lang=de><meta charset=utf-8><meta name=viewport content='width=device-width,initial-scale=1'>"
-               "<title>Service</title><style>body{font-family:system-ui,sans-serif;max-width:420px;margin:24px auto;padding:0 16px;"
-               "background:#14110d;color:#eee}input,button{width:100%;font-size:17px;padding:12px;margin:6px 0 14px;box-sizing:border-box;"
-               "border-radius:6px;border:1px solid #555;background:#221d17;color:#eee}button{background:#f0a63a;color:#000;border:0;font-weight:600}"
-               "button.s{background:#332c24;color:#eee}a{color:#f0a63a}.m{padding:10px;border-radius:6px;background:#1f3a24}.e{background:#4a1f1a}"
-               "</style><h2>Service</h2>");
+  String h = serviceHead();
   if (msg.length()) h += String("<p class='m") + (ok ? "" : " e") + "'>" + msg + "</p>";
   if (!loggedIn()) {
     h += F("<form method=post action=/login><label>PIN</label><input name=pin type=password inputmode=numeric autocomplete=off>"
            "<button>Weiter</button></form>");
   } else {
+    h += F("<form action=/check><button>Check: Sensor, Tasten, Matrix</button></form>");
+    h += settingsForm();
     h += String("<h3>Einbaulage des Sensors</h3><p>Aktuell: ") + (Imu::calibrated() ? "eingemessen" : "Standard") + "</p>";
     h += F("<p>1. Sanduhr hochkant aufrecht auf die schmale Seite stellen. Der Pfeil auf der Matrix muss nach oben zeigen. Stillhalten.</p>"
            "<form method=post action=/cal1><button>Jetzt steht sie aufrecht</button></form>"
            "<p>2. Sanduhr flach auf das Gesicht legen (Matrix nach unten).</p>"
            "<form method=post action=/cal2><button>Jetzt liegt sie auf dem Gesicht</button></form>"
-           "<form method=post action=/cal0><button class=s>Auf Standard zurücksetzen</button></form>");
+           "<form method=post action=/cal0><button class=s>Auf Standard zurücksetzen</button></form>"
+           "<h3>Werkseinstellungen</h3><p>Löscht alles: WLAN, Einbaulage des Sensors und alle Einstellungen. Update-Kanal wird „stabil“.</p>"
+           "<form method=post action=/factory><label><input type=checkbox name=sure value=1 required>Ja, alles löschen</label>"
+           "<button class=s>Werkseinstellungen</button></form>");
   }
   h += F("<p><a href=/>Zurück</a></p>");
   server.send(200, "text/html", h);
+}
+
+// Write all settings from scratch, then restart so that every part starts with them
+static void rewriteAndRestart() {
+  if (!settings.rewrite()) {
+    sendService("Schreiben fehlgeschlagen: Die Kontrolle stimmt nicht. Bitte noch einmal.", false);
+    return;
+  }
+  Serial.println("Einstellungen komplett neu geschrieben und geprüft, Neustart");
+  server.send(200, "text/html", serviceHead() + F("<p class=m>Alle Einstellungen neu geschrieben und geprüft. Die Sanduhr startet neu.</p>"));
+  delay(1500);
+  ESP.restart();
+}
+
+static int argInt(const char *name, int lo, int hi, int keep) {
+  String v = server.arg(name);
+  return v.isEmpty() ? keep : constrain((int)v.toInt(), lo, hi);
+}
+
+static void saveSettings() {
+  if (!loggedIn()) { sendService("Bitte zuerst die PIN eingeben.", false); return; }
+  portalStart = millis();
+  String ssid = server.arg("ssid"), pass = server.arg("pass");
+  if (pass.length() && pass.length() < 8) { sendService("Das WLAN-Passwort braucht mindestens 8 Zeichen. Nichts gespeichert.", false); return; }
+  if (ssid.isEmpty()) settings.pass = "";
+  else if (pass.length() || ssid != settings.ssid) settings.pass = pass;
+  settings.ssid = ssid;
+  settings.channel = server.arg("channel") == "test" ? "test" : "stabil";
+  settings.brightIdx = argInt("bright", 0, N_BRIGHT - 1, settings.brightIdx);
+  settings.durIdx = argInt("dur", 0, N_DUR - 1, settings.durIdx);
+  settings.mode = argInt("mode", 0, N_MODE_NAMES - 1, settings.mode);
+  settings.lavaColor = argInt("lava", 0, N_LAVA_NAMES - 1, settings.lavaColor);
+  settings.height = argInt("height", 16, 32, settings.height) == 16 ? 16 : 32;
+  settings.otaMinute = argInt("otamin", 0, OTA_MINUTES - 1, settings.otaMinute);
+  rewriteAndRestart();
+}
+
+static void factoryReset() {
+  if (!loggedIn()) { sendService("Bitte zuerst die PIN eingeben.", false); return; }
+  if (server.arg("sure") != "1") { sendService("Bitte erst das Häkchen setzen.", false); return; }
+  settings.factoryDefaults();
+  rewriteAndRestart();
+}
+
+// ---------- Hardware check ----------
+static const uint32_t STEP_MS = 2000, PATTERN_MS = 10000;
+static uint32_t checkPoll = 0;          // last poll of the open check page, 0 = none
+static uint32_t matrixStart = 0;        // 0 = not running
+static bool keyOk[2], turned, spun, refSet;
+static float refAngle;
+
+bool checkActive() { return portal && checkPoll && millis() - checkPoll < 3000; }
+
+int matrixStep() {
+  if (!portal || !matrixStart) return -1;
+  uint32_t t = millis() - matrixStart;
+  if (t < 4 * STEP_MS) return t / STEP_MS;
+  if (t < 4 * STEP_MS + PATTERN_MS) return 4;
+  matrixStart = 0;
+  return -1;
+}
+
+static void trackCheck() {
+  if (!checkActive()) return;
+  // a button only counts on its own, so a short between both pads does not pass
+  for (int i = 0; i < 2; i++)
+    if (Touch::isHeld(i) && !Touch::isHeld(1 - i)) keyOk[i] = true;
+  if (!Imu::ok()) return;
+  if (fabsf(Imu::spin()) > 0.5f) spun = true;
+  float len = hypotf(Imu::gx(), Imu::gy());
+  if (len < 0.6f || len > 1.3f) return;       // lying flat or shaken: no usable angle
+  float ang = atan2f(Imu::gx(), Imu::gy());
+  if (!refSet) { refAngle = ang; refSet = true; }
+  if (fabsf(remainderf(ang - refAngle, 2 * PI)) > 1.05f) turned = true;   // 60°
+}
+
+static const char CHECK_PAGE[] PROGMEM = R"html(<style>.c{border-left:8px solid #a33;background:#221d17;border-radius:6px;padding:10px 12px;margin:14px 0}
+.c.ok{border-color:#3a4}.c b{float:right}.c p{margin:6px 0}</style>
+<p id=all class='m e'>Noch nicht alles geprüft</p>
+<div class=c id=imu><b></b>Sensor<p>Aufrecht halten und wie ein Lenkrad eine Vierteldrehung drehen.</p><p><small id=imuv></small></p></div>
+<div class=c id=k0><b></b>Taste A<p>Einzeln kurz antippen.</p><p><small id=kv0></small></p></div>
+<div class=c id=k1><b></b>Taste B<p>Einzeln kurz antippen.</p><p><small id=kv1></small></p></div>
+<div class=c id=mx><b></b>Matrix<p>Zeigt je 2 s ganz Rot, Grün, Blau, Weiß. Danach 10 s die Ecken: oben links rot, oben rechts grün,
+unten links blau, unten rechts weiß, gelb die Panelgrenze.</p><p><small id=mxv></small></p>
+<button onclick=run()>Matrix starten</button><button class=s onclick=mark(1)>Alles richtig</button><button class=s onclick=mark(0)>Fehler gesehen</button></div>
+<p><a href=/check>Neu beginnen</a> · <a href=/service>Zurück zum Service</a></p>
+<script>
+var g=function(i){return document.getElementById(i)},ok={},steps=['Rot','Grün','Blau','Weiß','Testbild'];
+function set(i,v,t){ok[i]=v;g(i).className='c'+(v?' ok':'');g(i).firstChild.textContent=t||(v?'OK':'offen');
+var a=ok.imu&&ok.k0&&ok.k1&&ok.mx;g('all').className='m'+(a?'':' e');g('all').textContent=a?'Alles in Ordnung':'Noch nicht alles geprüft'}
+function mark(v){set('mx',!!v,v?'OK':'Fehler')}
+function run(){mark0();fetch('/matrix',{method:'POST'})}
+function mark0(){set('mx',false)}
+function poll(){fetch('/check.json').then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(d){
+set('imu',d.ok,d.imu?'':'kein Sensor');
+g('imuv').textContent=d.imu?'Lage x '+d.g[0].toFixed(2)+', y '+d.g[1].toFixed(2)+', z '+d.g[2].toFixed(2)+' g · Drehung '+d.spin+' °/s · Lage '+(d.turned?'✓':'–')+' · Gyro '+(d.spun?'✓':'–'):'nicht gefunden';
+d.keys.forEach(function(k,i){set('k'+i,k.ok);g('kv'+i).textContent='Wert '+k.v+', Grundwert '+k.b+(k.held?' · gedrückt':'')});
+g('mxv').textContent=d.step<0?'':'läuft: '+steps[d.step];
+setTimeout(poll,300)}).catch(function(){g('all').className='m e';g('all').textContent='Keine Verbindung oder abgemeldet';setTimeout(poll,1500)})}
+mark0();poll();
+</script>)html";
+
+static void setupCheck() {
+  server.on("/check", HTTP_GET, [] {
+    if (!loggedIn()) { sendService("Bitte zuerst die PIN eingeben.", false); return; }
+    portalStart = millis();
+    keyOk[0] = keyOk[1] = turned = spun = refSet = false;
+    matrixStart = 0;
+    checkPoll = millis() | 1;
+    server.send(200, "text/html", serviceHead() + FPSTR(CHECK_PAGE));
+  });
+  server.on("/check.json", HTTP_GET, [] {
+    if (!loggedIn()) { server.send(403, "text/plain", ""); return; }
+    checkPoll = millis() | 1;
+    char b[320];
+    int n = snprintf(b, sizeof(b), "{\"imu\":%d,\"ok\":%s,\"turned\":%d,\"spun\":%d,\"g\":[%.2f,%.2f,%.2f],\"spin\":%d,\"step\":%d,\"keys\":[",
+                     Imu::ok(), turned && spun ? "true" : "false", turned, spun, Imu::gx(), Imu::gy(), Imu::gz(),
+                     (int)(Imu::spin() * RAD_TO_DEG), matrixStep());
+    for (int i = 0; i < 2; i++)
+      n += snprintf(b + n, sizeof(b) - n, "%s{\"v\":%u,\"b\":%u,\"held\":%d,\"ok\":%s}", i ? "," : "", Touch::value(i),
+                    Touch::baseline(i), Touch::isHeld(i), keyOk[i] ? "true" : "false");
+    snprintf(b + n, sizeof(b) - n, "]}");
+    server.send(200, "application/json", b);
+  });
+  server.on("/matrix", HTTP_POST, [] {
+    if (!loggedIn()) { server.send(403, "text/plain", ""); return; }
+    portalStart = millis();
+    matrixStart = millis() | 1;
+    server.send(204, "text/plain", "");
+  });
 }
 
 static void calibrate(const char *(*fn)(), const char *done) {
@@ -189,6 +371,9 @@ static void setupService() {
     sendService("In dieser Firmware ist keine Service-PIN hinterlegt.", false);
 #endif
   });
+  server.on("/settings", HTTP_POST, saveSettings);
+  server.on("/factory", HTTP_POST, factoryReset);
+  setupCheck();
   server.on("/cal1", HTTP_POST, [] { calibrate(Imu::calibrateUpright, "Aufrechte Lage gemessen. Jetzt auf das Gesicht legen."); });
   server.on("/cal2", HTTP_POST, [] {
     calibrate(Imu::calibrateFaceDown, "Gespeichert. Sanduhr aufrichten und drehen: Der grüne Pfeil muss immer nach oben zeigen.");
@@ -252,6 +437,7 @@ void loop() {
   if (portal) {
     dns.processNextRequest();
     server.handleClient();
+    trackCheck();
     if (millis() - portalStart > PORTAL_TIMEOUT) {
       Serial.println("WLAN: Einrichtung ohne Eingabe beendet");
       ESP.restart();

@@ -65,6 +65,21 @@ Am Prototyp einmal festlegen (in `firmware/src/config.h`):
   kippen: gx ~ +1. Sonst die Einbaulage einmessen (siehe unten).
 - **Touch:** `k` zeigt Messwert/Grundwert; beim Berühren muss der Wert deutlich (> 30 %) fallen.
 
+### Service-Menü
+
+A + B 5 s, mit „Sanduhr-XXXX“ verbinden, unten auf der Seite „Service“, PIN eingeben.
+
+- **Check:** Sensor (Vierteldrehung), Tasten A/B und Matrix (Farben, dann Testbild; das Ergebnis bestätigt man
+  selbst). Die Tasten lösen dabei nichts aus, das Ergebnis wird nicht gespeichert.
+- **Einstellungen:** alle dauerhaft gespeicherten Werte. Speichern löscht den Einstellungsbereich, schreibt
+  alle Werte neu, liest sie zur Kontrolle zurück und startet neu.
+- **Werkseinstellungen:** alles auf Standard (16×32, Kanal `stabil`, kein WLAN, Standard-Einbaulage).
+  Vor dem Verschenken sinnvoll, denn Flashen per USB lässt alte Einstellungen stehen.
+
+Die PIN (4–12 Ziffern) gilt für alle Geräte und steht in `~/.config/xmax_led/service-pin`, nie im Repo.
+Beim Bauen kommt nur ihr Hash in die Firmware. Die ist öffentlich und eine kurze PIN daraus erratbar:
+kein Passwort nehmen, das anderswo gilt. Ohne die Datei ist die Service-Seite aus, `release.sh` bricht ab.
+
 ### Einbaulage des Sensors einmessen
 
 Nötig, wenn der Sensor anders sitzt als die Standardlage (`IMU_*` in `config.h`). Zwei Lagen genügen,
@@ -73,12 +88,8 @@ das Ergebnis bleibt im Gerät gespeichert, auch nach Updates:
 1. Hochkant aufrecht hinstellen, der blaue Pfeil auf der Matrix zeigt nach oben.
 2. Flach auf das Gesicht legen. Danach muss der grüne Pfeil in jeder Lage nach oben zeigen.
 
-- **Per WLAN:** A + B 5 s, mit „Sanduhr-XXXX“ verbinden, unten auf der Seite „Service“, PIN eingeben.
+- **Per WLAN:** im Service-Menü (siehe oben).
 - **Per Konsole:** `l` zeigt den Pfeil, `1` aufrecht, `2` auf dem Gesicht, `x` zurück auf Standard.
-
-Die PIN (4–12 Ziffern) gilt für alle Geräte und steht in `~/.config/xmax_led/service-pin`, nie im Repo.
-Beim Bauen kommt nur ihr Hash in die Firmware. Die ist öffentlich und eine kurze PIN daraus erratbar:
-kein Passwort nehmen, das anderswo gilt. Ohne die Datei ist die Service-Seite aus, `release.sh` bricht ab.
 
 ## Updates
 
