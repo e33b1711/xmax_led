@@ -3,8 +3,6 @@
 `index.html` im Browser öffnen: 3D-Ansicht, Faltschachtel-Zuschnitt, Einzelseiten zum Aufkleben.
 Maße, Gerätenummer, Name und Papierformat links einstellen, dann „Drucken / als PDF sichern“.
 
-Online (nur Ansicht, Drucken ist dort gesperrt): https://claude.ai/artifact/8ky4WRTDgYR4i7Hokyfcc5
-
 ## Fertige Dateien
 
 `druck/` und `renderings/` liegen nicht im Git, auch nicht bei den alten Versionen.

@@ -208,24 +208,52 @@ function sandState(){
   return{W,H,inside,wall,sand,shade};
 }
 const SAND=sandState();
-function ledDevice(id,x,y,pitch){
-  const {W,H,wall,sand,shade}=SAND,fr=pitch*1.1,bw=W*pitch+2*fr,bh=H*pitch+2*fr;
-  let dots='',glow='';
-  for(let r=0;r<H;r++)for(let c=0;c<W;c++){const i=r*W+c,cx=x+fr+(c+.5)*pitch,cy=y+fr+(r+.5)*pitch;
-    if(sand[i]){const s=shade[i]/255,col=`rgb(${Math.round(255*s)},${Math.round(150*s)},${Math.round(30*s)})`;
-      dots+=`<rect x="${(cx-pitch*.42).toFixed(2)}" y="${(cy-pitch*.42).toFixed(2)}" width="${(pitch*.84).toFixed(2)}" height="${(pitch*.84).toFixed(2)}" rx="${pitch*.18}" fill="${col}"/>`;
-      glow+=`<rect x="${(cx-pitch*.5).toFixed(2)}" y="${(cy-pitch*.5).toFixed(2)}" width="${pitch}" height="${pitch}" fill="${col}"/>`;}
-    else if(wall[i])dots+=`<rect x="${(cx-pitch*.36).toFixed(2)}" y="${(cy-pitch*.36).toFixed(2)}" width="${(pitch*.72).toFixed(2)}" height="${(pitch*.72).toFixed(2)}" rx="${pitch*.16}" fill="#2c4a7a"/>`;
-    else dots+=`<circle cx="${cx.toFixed(2)}" cy="${cy.toFixed(2)}" r="${(pitch*.16).toFixed(2)}" fill="${SAND.inside[i]?'#1c232b':'#12171c'}"/>`;}
+// Pixel-Engel wie in der Firmware (angel.cpp), Flügel Mitte, Blick geradeaus
+const ANGEL=(()=>{
+  const body=['...yYYYYYy...','.............','....hHHHh....','...hHjHjHh...','...hhSSShh...','...hSKSKSh...','...hrSmSrh...','....hsSsh....',
+    '....wWWWw....','...wWWWWWw...','...SwWWWwS...','...wWWWWWw...','..wWWWWWWWw..','..wwWWwWWww..','.....S.S.....'];
+  const wing=['.ee.','eEEe','eEEE','.eEe'],g=body.map(r=>[...r]);
+  wing.forEach((r,i)=>[...r].forEach((ch,x)=>{if(ch!=='.'){g[8+i][x]=ch;g[8+i][12-x]=ch}}));
+  body.forEach((r,y)=>[...r].forEach((ch,x)=>{if(ch!=='.')g[y][x]=ch}));
+  const pal={y:[150,100,20],Y:[240,190,50],h:[92,48,22],H:[140,82,40],j:[190,126,72],s:[190,138,116],S:[238,194,164],r:[240,150,140],
+    K:[64,38,32],m:[196,76,80],w:[140,146,170],W:[228,230,238],e:[150,160,190],E:[246,248,255]};
+  const px={},X0=1,Y0=7;
+  // sanfter Schein um den Engel (wie glow() in der Firmware), am Heiligenschein golden
+  for(let r=0;r<32;r++)for(let c=0;c<16;c++){const d=Math.hypot(c+.5-(X0+6.5),r+.5-(Y0+8)),h=Math.hypot(c+.5-(X0+6.5),r+.5-Y0);
+    const a=Math.max(0,1-d/8.5)*.5,b=Math.max(0,1-h/3.5)*.45;
+    if(a+b>.02)px[r*16+c]=b>a?{c:[255,200,80],a:b}:{c:[140,170,245],a};}
+  // goldener Glitzer: rieselt unter dem Engel nach unten
+  [[3,2,.35],[12,4,.5],[14,1,.3],[2,23,.9],[6,24,.6],[10,23,.8],[13,25,.5],[4,26,.75],[8,27,.95],[11,28,.55],[1,29,.4],[6,30,.7],[14,29,.65],[9,31,.35],[3,31,.5]]
+    .forEach(([c,r,a])=>px[r*16+c]={c:[255,200,80],a});
+  g.forEach((row,y)=>row.forEach((ch,x)=>{if(ch!=='.')px[(Y0+y)*16+X0+x]={c:pal[ch],a:1}}));
+  return px;
+})();
+// Gerät mit Holzrahmen und weißem Diffusor; cell(i) liefert {c:[r,g,b],a} für leuchtende Zellen
+const OFF=[241,238,232];
+function ledDevice(id,x,y,pitch,cell,amb){
+  const W=16,H=32,fr=pitch*1.1,bw=W*pitch+2*fr,bh=H*pitch+2*fr,ix=x+fr*.55,iy=y+fr*.55;
+  const mix=(c,a)=>`rgb(${c.map((v,k)=>Math.round(OFF[k]+(Math.min(255,v*1.08)-OFF[k])*a)).join(',')})`;
+  let cells='',glow='';
+  for(let r=0;r<H;r++)for(let c=0;c<W;c++){const p=cell(r*W+c),cx=x+fr+(c+.5)*pitch,cy=y+fr+(r+.5)*pitch;
+    const col=p?mix(p.c,p.a):`rgb(${OFF})`;
+    cells+=`<rect x="${(cx-pitch*.45).toFixed(2)}" y="${(cy-pitch*.45).toFixed(2)}" width="${(pitch*.9).toFixed(2)}" height="${(pitch*.9).toFixed(2)}" fill="${col}"/>`;
+    if(p)glow+=`<rect x="${(cx-pitch*.5).toFixed(2)}" y="${(cy-pitch*.5).toFixed(2)}" width="${pitch}" height="${pitch}" fill="${col}"/>`;}
+  let grain='';for(let i=0;i<14;i++){const gx=x+bw*(i+.5)/14+((i*37)%7-3)*pitch*.05;
+    grain+=`<path d="M${gx.toFixed(2)} ${y}c${pitch*.4} ${bh*.25} ${-pitch*.4} ${bh*.5} 0 ${bh}" stroke="#6b4423" stroke-width="${(pitch*(.04+(i%3)*.03)).toFixed(3)}" fill="none" opacity=".35"/>`;}
   return `<defs><filter id="${id}g" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="${pitch*.9}"/></filter>
-  <linearGradient id="${id}f" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3a3f46"/><stop offset=".5" stop-color="#121519"/><stop offset="1" stop-color="#050607"/></linearGradient></defs>
-  <ellipse cx="${x+bw/2}" cy="${y+bh*.55}" rx="${bw*.95}" ry="${bh*.42}" fill="${C.sand}" opacity=".13" filter="url(#${id}g)"/>
-  <rect x="${x+2}" y="${y+4}" width="${bw}" height="${bh}" rx="${pitch*.8}" fill="#000" opacity=".45" filter="url(#${id}g)"/>
+  <filter id="${id}b" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="${pitch*.45}"/></filter>
+  <linearGradient id="${id}f" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#d9ab72"/><stop offset=".5" stop-color="#b98146"/><stop offset="1" stop-color="#8a5a2e"/></linearGradient>
+  <clipPath id="${id}c"><rect x="${x}" y="${y}" width="${bw}" height="${bh}" rx="${pitch*.8}"/></clipPath>
+  <clipPath id="${id}s"><rect x="${ix}" y="${iy}" width="${bw-fr*1.1}" height="${bh-fr*1.1}" rx="${pitch*.4}"/></clipPath></defs>
+  <ellipse cx="${x+bw/2}" cy="${y+bh*.55}" rx="${bw*.95}" ry="${bh*.42}" fill="${amb}" opacity=".13" filter="url(#${id}g)"/>
+  <rect x="${x+2}" y="${y+4}" width="${bw}" height="${bh}" rx="${pitch*.8}" fill="#000" opacity=".4" filter="url(#${id}g)"/>
   <rect x="${x}" y="${y}" width="${bw}" height="${bh}" rx="${pitch*.8}" fill="url(#${id}f)"/>
-  <rect x="${x+fr*.55}" y="${y+fr*.55}" width="${bw-fr*1.1}" height="${bh-fr*1.1}" rx="${pitch*.4}" fill="#07090b"/>
-  <g filter="url(#${id}g)" opacity=".9">${glow}</g>${dots}
-  <path d="M${x+fr*.55} ${y+fr*.55}h${bw*.42}l${-bw*.3} ${bh*.5}z" fill="#fff" opacity=".05"/>`;
+  <g clip-path="url(#${id}c)">${grain}</g>
+  <rect x="${ix}" y="${iy}" width="${bw-fr*1.1}" height="${bh-fr*1.1}" rx="${pitch*.4}" fill="#d2ccc0" stroke="#5a3a1c" stroke-width="${pitch*.12}" stroke-opacity=".5"/>
+  <g clip-path="url(#${id}s)">${cells}<g filter="url(#${id}b)" opacity=".45">${glow}</g>
+  <path d="M${ix} ${iy}h${bw*.42}l${-bw*.3} ${bh*.5}z" fill="#fff" opacity=".18"/></g>`;
 }
+const sandCell=i=>SAND.sand[i]?{c:[255,150,30].map(v=>v*SAND.shade[i]/255),a:1}:SAND.wall[i]?{c:[44,90,170],a:.85}:null;
 
 // ---------- Muster ----------
 function rauten(id,x,y,w,h,s=5){
@@ -270,7 +298,7 @@ function front(id,w,h,b){
   ${rauten(id+'r',-b,-b,w+2*b,9*f.s+b,4.2*f.s)}
   <g transform="translate(${f.tx} ${f.ty}) scale(${f.s})">
   ${T(12,20,3.6,'Modell 2026',{w:500,op:.8})}${T(148,20,3.6,esc(serial()),{a:'end',w:600,op:.95})}
-  ${ledDevice(id+'d',11,34,3.95)}
+  ${ledDevice(id+'d',11,34,3.95,sandCell,C.sand)}
   ${raeuchermann(id+'m',69,82.5,98)}
   ${rauchblase(121,54.5,['Ob das','Christkind','wohl auch','so was hat?'])}
   <g transform="translate(133 296) scale(.74) rotate(-12)">
@@ -313,8 +341,7 @@ function back(id,w,h,b){
   ${lines(21,47,3.25,4.3,['Netzteil einstecken: Der Sand rieselt sofort los. Drehst du','den Flipper um, läuft er in die andere Hälfte – ein Lagesensor','merkt, wo oben ist. Jedes Sandkorn ist eine LED.'],{c:k})}
   ${sec(68,'2','Die zwei Multifunktionstasten')}
   <g transform="translate(13 73)">
-    <rect width="20" height="38" rx="2" fill="${k}"/><rect x="1.6" y="1.6" width="16.8" height="34.8" rx="1" fill="#07090b"/>
-    <path d="M4 6h12l-4.6 12.4L16 32H4l4.6-13.6z" fill="none" stroke="${C.sand}" stroke-width=".6" opacity=".9"/>
+    ${ledDevice(id+'a',0,0,1.1,i=>ANGEL[i],C.gold)}
     <circle cx="5" cy="43" r="3.2" fill="${C.red}"/><circle cx="15" cy="43" r="3.2" fill="${C.red}"/>
     ${T(5,44.2,3.4,'A',{a:'middle',w:800})}${T(15,44.2,3.4,'B',{a:'middle',w:800})}
   </g>
@@ -348,6 +375,7 @@ function back(id,w,h,b){
   ${barcode(14,288,34,13)}
   ${T(58,292,3.4,'Made in Bayern',{w:700,c:k})}
   ${lines(58,297,2.7,3.7,['Gefertigt im Dezember 2026','in einer Hobbywerkstatt mit Herz.'],{c:k,op:.85})}
+  ${T(58,306,2.5,'© 2026 Leopold, Korbinian und Anselm',{c:k,op:.75})}
   ${weee(134,286,13,k)}${T(140.5,305,2.1,'Nicht in den',{a:'middle',c:k})}${T(140.5,307.8,2.1,'Hausmüll',{a:'middle',c:k})}
   </g>
   ${rauten(id+'s',-b,h-4*f.s,w+2*b,4*f.s+b,4.2*f.s)}`;
