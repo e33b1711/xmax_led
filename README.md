@@ -22,17 +22,16 @@ später per Update übers Internet, nachts automatisch.
 
 | | |
 |---|---|
-| Umdrehen | Sand läuft in die andere Hälfte |
-| Claude | der Krebs aus dem Terminal mit Weihnachtsmütze: schaut, winkt, hüpft, denkt nach (Stern), purzelt beim Drehen auf die neue Unterseite, schläft flach gelegt, Schütteln macht ihn schwindlig. Quer (nur 16×32) spielt er: Geschenk, Weihnachtsbaum, Laptop, Schneemann, Ball |
-| Flächenbrand | Landschaft aus Gras, Busch, Wald und Felsen; ein Blitz zündet sie, die Front läuft mit dem wechselnden Wind und bergauf schneller, danach wächst alles nach. Schütteln löst Blitze aus |
-| Lavalampe | warme Blasen steigen auf, kühlen ab und sinken; unten liegt immer der Lavasee (Kippen verlegt ihn), Schütteln wirbelt, Drehen in der Ebene lässt die Blasen nachschwingen (Gyro) |
+| Schmale Seite | Sanduhr; Umdrehen lässt den Sand in die andere Hälfte laufen. Ist der Sand durch und bleibt die Sanduhr 1 min so stehen, kommt der Engel; Umdrehen bringt wieder die Sanduhr |
+| Lange Seite | Claude, der Krebs aus dem Terminal, immer mit Weihnachtsmütze: schaut, winkt, hüpft, denkt nach (Stern), purzelt beim Drehen auf die neue Unterseite, schläft flach gelegt, Schütteln macht ihn schwindlig. Quer (nur 16×32) spielt er: Geschenk, Weihnachtsbaum, Laptop, Schneemann, Ball |
+| Flach liegend | das aktuelle Bild bleibt |
 | Taste A kurz | Helligkeit (5 Stufen) |
-| Taste B kurz | Sanduhr: Laufzeit 1 (Standard) / 3 / 5 / 10 / 15 / 30 min, wird kurz als Zahl gezeigt; Lavalampe: Farbe Lava / Grün / Blau / Pink / Lila; Claude: Mütze auf / ab |
-| Taste A 5 s | Betriebsart wechseln: 1 Claude → 2 Sanduhr → 3 Lavalampe → 4 Demo → 5 Flächenbrand (Nummer wird kurz angezeigt). Nach dem Einschalten läuft immer die Demo: abwechselnd je 30 s Flächenbrand, Claude, Engel, Sanduhr (1 min Laufzeit, 60 s lang, Sand startet immer oben), Lavalampe, Glühwürmchen, Nebelkammer |
+| Taste B kurz | Sanduhr-Laufzeit 1 (Standard) / 3 / 5 / 10 / 15 / 30 min, wird kurz als Zahl gezeigt |
 | Taste B 5 s | jetzt nach Updates suchen; ist alles aktuell, läuft die eigene Versionsnummer grün durch (rot: Suche fehlgeschlagen). Beim Laden läuft die neue Versionsnummer über dem Fortschritt, nach dem Neustart noch einmal |
 | A + B 5 s | WLAN einrichten: WLAN-Symbol blinkt, Handy mit „Sanduhr-XXXX“ verbinden, Netz wählen |
 
-Ohne Lagesensor (Prototyp) dreht sich die Sanduhr von selbst um, sobald der Sand durchgelaufen ist.
+Zwischen Sanduhr und Claude wird erst gewechselt, wenn die neue Lage 3 s stabil ist. Ohne Lagesensor zeigt er immer Claude.
+Taste A 5 s hat keine Funktion. A und B lassen sich im Service-Menü vertauschen.
 
 Ohne WLAN läuft die Sanduhr ganz normal, sie bekommt dann nur keine Updates.
 
@@ -49,7 +48,7 @@ pio run -e prototyp16 -t upload -t monitor     # Prototyp mit einer 16×16
 ```
 
 Serielle Konsole (115200 Baud): `t` Testbild, `i` Sensorwerte, `k` Touch-Werte, `s` Status, `?` Hilfe,
-`m` Matrixhöhe 16/32 umschalten (wird im Gerät gespeichert), `g` Betriebsart (Claude → Sanduhr → Lavalampe → Demo → Flächenbrand), `r` neu starten, `n` sichtbare WLAN-Netze mit Pegel.
+`m` Matrixhöhe 16/32 umschalten (wird im Gerät gespeichert), `r` Sanduhr neu füllen, `n` sichtbare WLAN-Netze mit Pegel.
 Lage von Hand (ohne Sensor): `,` / `.` Azimut −/+5° (Drehung in der Ebene, 180° = auf dem Kopf),
 `-` / `+` Elevation −/+5° (nach hinten kippen, 90° = flach), `0` Lage wieder vom Sensor.
 Die Tasten lassen sich dort ersetzen (Prototyp ohne Touch): `a` wie Taste A, `b` wie Taste B,
@@ -71,7 +70,8 @@ A + B 5 s, mit „Sanduhr-XXXX“ verbinden, unten auf der Seite „Service“, 
 
 - **Check:** Sensor (Vierteldrehung), Tasten A/B und Matrix (Farben, dann Testbild; das Ergebnis bestätigt man
   selbst). Die Tasten lösen dabei nichts aus, das Ergebnis wird nicht gespeichert.
-- **Einstellungen:** alle dauerhaft gespeicherten Werte. Speichern löscht den Einstellungsbereich, schreibt
+- **Einstellungen:** alle dauerhaft gespeicherten Werte, auch „Tasten A und B vertauschen“ (der Check benennt
+  die Tasten dann so, wie sie wirken). Speichern löscht den Einstellungsbereich, schreibt
   alle Werte neu, liest sie zur Kontrolle zurück und startet neu.
 - **Werkseinstellungen:** alles auf Standard (16×32, Kanal `stabil`, kein WLAN, Standard-Einbaulage).
   Vor dem Verschenken sinnvoll, denn Flashen per USB lässt alte Einstellungen stehen.

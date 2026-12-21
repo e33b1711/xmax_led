@@ -6,8 +6,6 @@
   gegeneinander kämpfen und bei leerem Nährboden absterben, oder Game of Life mit Nachleuchten.
 - Claude: Schütteln wird an schnellen Rucken erkannt (3 Rucke > 0,5 g in 0,8 s), damit normales
   Drehen ihn nicht schwindlig macht. Schwelle am Gerät prüfen.
-- Taste B kurz verstellt in Demo (außer bei Claude/Lavalampe) und Flächenbrand die Sanduhr-Laufzeit,
-  ohne dass man davon etwas sieht.
 - Matrix per Timer abschalten (z. B. nachts) über das MOSFET-Modul an GPIO25. Im Aus-Zustand die
   Datenleitung auf HIGH legen, sonst fließt über DIN etwas Strom in die Matrix.
 

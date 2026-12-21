@@ -593,13 +593,6 @@ void reset() {
   setAct(IDLE, 1.5f);
 }
 
-void toggleHat() {
-  if (p.on && p.hatTaken) return;   // die Mütze sitzt gerade auf dem Schneemann
-  c.hat = !c.hat;
-  if (c.act == PLAY) return;
-  if (!c.air && c.act != SLEEP) { setAct(JUMP, 1.2f); c.squat = 1; }
-}
-
 void step(float gx, float gy, float dt) {
   if (dt <= 0) return;
   t += dt; dtNow = dt;

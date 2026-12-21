@@ -168,13 +168,11 @@ static String settingsForm() {
   for (int i = 0; i < N_BRIGHT; i++) h += option(i, "Stufe " + String(i + 1), i == settings.brightIdx);
   h += F("</select><label>Laufzeit der Sanduhr</label><select name=dur>");
   for (int i = 0; i < N_DUR; i++) h += option(i, String(DURATIONS_S[i] / 60) + " min", i == settings.durIdx);
-  h += F("</select><label>Betriebsart <small>(nach dem Einschalten läuft immer die Demo)</small></label><select name=mode>");
-  for (int i = 0; i < N_MODE_NAMES; i++) h += option(i, MODE_NAMES[i], i == settings.mode);
-  h += F("</select><label>Farbe der Lavalampe</label><select name=lava>");
-  for (int i = 0; i < N_LAVA_NAMES; i++) h += option(i, LAVA_NAMES[i], i == settings.lavaColor);
   h += F("</select><label>Matrix</label><select name=height>");
   h += option(16, "16 × 16", settings.height == 16) + option(32, "16 × 32", settings.height == 32);
-  h += F("</select><label>WLAN-Name <small>(leer = kein WLAN)</small></label><input name=ssid maxlength=32 autocomplete=off value=\"");
+  h += String("</select><label><input type=checkbox name=swap value=1") + (settings.swapKeys ? " checked" : "") +
+       ">Tasten A und B vertauschen</label>";
+  h += F("<label>WLAN-Name <small>(leer = kein WLAN)</small></label><input name=ssid maxlength=32 autocomplete=off value=\"");
   h += esc(settings.ssid) + "\"><label>WLAN-Passwort <small>(" + (settings.pass.length() ? "gesetzt" : "nicht gesetzt");
   h += F("; leer = behalten, bei neuem WLAN-Namen = offenes Netz)</small></label><input name=pass type=password maxlength=63 autocomplete=off>"
          "<label>Update-Kanal</label><select name=channel>");
@@ -237,8 +235,7 @@ static void saveSettings() {
   settings.channel = server.arg("channel") == "test" ? "test" : "stabil";
   settings.brightIdx = argInt("bright", 0, N_BRIGHT - 1, settings.brightIdx);
   settings.durIdx = argInt("dur", 0, N_DUR - 1, settings.durIdx);
-  settings.mode = argInt("mode", 0, N_MODE_NAMES - 1, settings.mode);
-  settings.lavaColor = argInt("lava", 0, N_LAVA_NAMES - 1, settings.lavaColor);
+  settings.swapKeys = server.arg("swap") == "1";
   settings.height = argInt("height", 16, 32, settings.height) == 16 ? 16 : 32;
   settings.otaMinute = argInt("otamin", 0, OTA_MINUTES - 1, settings.otaMinute);
   rewriteAndRestart();
@@ -273,7 +270,7 @@ static void trackCheck() {
   if (!checkActive()) return;
   // a button only counts on its own, so a short between both pads does not pass
   for (int i = 0; i < 2; i++)
-    if (Touch::isHeld(i) && !Touch::isHeld(1 - i)) keyOk[i] = true;
+    if (Touch::isHeld(i) && !Touch::isHeld(1 - i)) keyOk[i ^ settings.swapKeys] = true;   // index = key as it acts
   if (!Imu::ok()) return;
   if (fabsf(Imu::spin()) > 0.5f) spun = true;
   float len = hypotf(Imu::gx(), Imu::gy());
@@ -325,9 +322,11 @@ static void setupCheck() {
     int n = snprintf(b, sizeof(b), "{\"imu\":%d,\"ok\":%s,\"turned\":%d,\"spun\":%d,\"g\":[%.2f,%.2f,%.2f],\"spin\":%d,\"step\":%d,\"keys\":[",
                      Imu::ok(), turned && spun ? "true" : "false", turned, spun, Imu::gx(), Imu::gy(), Imu::gz(),
                      (int)(Imu::spin() * RAD_TO_DEG), matrixStep());
-    for (int i = 0; i < 2; i++)
-      n += snprintf(b + n, sizeof(b) - n, "%s{\"v\":%u,\"b\":%u,\"held\":%d,\"ok\":%s}", i ? "," : "", Touch::value(i),
-                    Touch::baseline(i), Touch::isHeld(i), keyOk[i] ? "true" : "false");
+    for (int i = 0; i < 2; i++) {
+      int pad = i ^ settings.swapKeys;   // key i as it acts -> touch pad
+      n += snprintf(b + n, sizeof(b) - n, "%s{\"v\":%u,\"b\":%u,\"held\":%d,\"ok\":%s}", i ? "," : "", Touch::value(pad),
+                    Touch::baseline(pad), Touch::isHeld(pad), keyOk[i] ? "true" : "false");
+    }
     snprintf(b + n, sizeof(b) - n, "]}");
     server.send(200, "application/json", b);
   });

@@ -8,7 +8,6 @@
 namespace Claude {
 void begin(int height);
 void reset();
-void toggleHat();   // Taste B
 // gx/gy: Schwerkraft in g (Matrix-Richtung), dt in s
 void step(float gx, float gy, float dt);
 void render(float dt);

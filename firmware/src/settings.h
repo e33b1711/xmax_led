@@ -7,11 +7,6 @@ static const uint16_t DURATIONS_S[] = {60, 180, 300, 600, 900, 1800};   // 1, 3,
 static const uint8_t N_BRIGHT = sizeof(BRIGHT_STEPS);
 static const uint8_t N_DUR = sizeof(DURATIONS_S) / sizeof(DURATIONS_S[0]);
 
-// Display names, index = stored value
-static const char *const MODE_NAMES[] = {"Claude", "Sanduhr", "Lavalampe", "Demo", "Flächenbrand"};
-static const char *const LAVA_NAMES[] = {"Lava", "Grün", "Blau", "Pink", "Lila"};
-static const uint8_t N_MODE_NAMES = sizeof(MODE_NAMES) / sizeof(MODE_NAMES[0]);
-static const uint8_t N_LAVA_NAMES = sizeof(LAVA_NAMES) / sizeof(LAVA_NAMES[0]);
 static const uint8_t OTA_MINUTES = 180;   // length of the nightly update window
 
 struct Settings {
@@ -20,8 +15,7 @@ struct Settings {
   String ssid, pass;
   String channel = "stabil";   // Update-Kanal: "stabil" oder "test"
   uint8_t otaMinute = 0;       // zufällige Minute im Nachtfenster, damit nicht alle gleichzeitig laden
-  uint8_t mode = 0;            // 0 Claude, 1 Sanduhr, 2 Lavalampe, 3 Demo, 4 Flächenbrand
-  uint8_t lavaColor = 0;       // Lavalampe: Farbe (Index in Lava::COLORS)
+  bool swapKeys = false;       // Tasten A und B vertauscht (je nach Einbau der Touch-Flächen)
   uint8_t height = 0;          // Matrixhöhe 16 oder 32; beim ersten Start = MATRIX_H
 
   // Sensor mounting found by the two-pose calibration: rows = matrix x (right), y (down) and

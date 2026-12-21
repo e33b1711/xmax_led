@@ -16,8 +16,7 @@ void Settings::load() {
   bool hasDur = p.isKey("dur1");
   otaMinute = p.getUChar("otamin", 0);
   height = p.getUChar("height", 0);
-  mode = p.getUChar("mode", 0);
-  lavaColor = p.getUChar("lcolor", 0);
+  swapKeys = p.getBool("swapkeys", false);
   mountSet = p.isKey("mount") && p.getBytes("mount", mount, sizeof(mount)) == sizeof(mount);
   p.end();
   bool changed = !hasDur;
@@ -43,8 +42,7 @@ void Settings::save() {
   p.putString("channel", channel);
   p.putUChar("otamin", otaMinute);
   p.putUChar("height", height);
-  p.putUChar("mode", mode);
-  p.putUChar("lcolor", lavaColor);
+  p.putBool("swapkeys", swapKeys);
   if (mountSet) p.putBytes("mount", mount, sizeof(mount));
   else if (p.isKey("mount")) p.remove("mount");
   p.end();
@@ -60,7 +58,7 @@ bool Settings::rewrite() {
   ok = ok && p.getUChar("bright", 255) == brightIdx && p.getUChar("dur1", 255) == durIdx;
   ok = ok && p.getString("ssid", "") == ssid && p.getString("pass", "") == pass && p.getString("channel", "") == channel;
   ok = ok && p.getUChar("otamin", 255) == otaMinute && p.getUChar("height", 255) == height;
-  ok = ok && p.getUChar("mode", 255) == mode && p.getUChar("lcolor", 255) == lavaColor && p.isKey("mount") == mountSet;
+  ok = ok && p.isKey("swapkeys") && p.getBool("swapkeys") == swapKeys && p.isKey("mount") == mountSet;
   if (ok && mountSet) {
     float m[9];
     ok = p.getBytes("mount", m, sizeof(m)) == sizeof(m) && !memcmp(m, mount, sizeof(m));
