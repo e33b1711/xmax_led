@@ -1,4 +1,5 @@
 #include "leds.h"
+#include "settings.h"
 
 CRGB leds[NUM_LEDS_MAX];
 
@@ -50,6 +51,7 @@ uint16_t xy(int x, int y) {
 
 void set(int x, int y, const CRGB &c) {
   if (x < 0 || y < 0 || x >= MATRIX_W || y >= H) return;
+  if (settings.rotate180) { x = MATRIX_W - 1 - x; y = H - 1 - y; }   // everything drawn goes through here
   leds[xy(x, y)] = c;
 }
 

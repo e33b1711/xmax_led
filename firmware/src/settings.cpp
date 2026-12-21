@@ -17,6 +17,7 @@ void Settings::load() {
   otaMinute = p.getUChar("otamin", 0);
   height = p.getUChar("height", 0);
   swapKeys = p.getBool("swapkeys", false);
+  rotate180 = p.getBool("rot180", true);
   mountSet = p.isKey("mount") && p.getBytes("mount", mount, sizeof(mount)) == sizeof(mount);
   p.end();
   bool changed = !hasDur;
@@ -43,6 +44,7 @@ void Settings::save() {
   p.putUChar("otamin", otaMinute);
   p.putUChar("height", height);
   p.putBool("swapkeys", swapKeys);
+  p.putBool("rot180", rotate180);
   if (mountSet) p.putBytes("mount", mount, sizeof(mount));
   else if (p.isKey("mount")) p.remove("mount");
   p.end();
@@ -58,7 +60,7 @@ bool Settings::rewrite() {
   ok = ok && p.getUChar("bright", 255) == brightIdx && p.getUChar("dur1", 255) == durIdx;
   ok = ok && p.getString("ssid", "") == ssid && p.getString("pass", "") == pass && p.getString("channel", "") == channel;
   ok = ok && p.getUChar("otamin", 255) == otaMinute && p.getUChar("height", 255) == height;
-  ok = ok && p.isKey("swapkeys") && p.getBool("swapkeys") == swapKeys && p.isKey("mount") == mountSet;
+  ok = ok && p.isKey("swapkeys") && p.getBool("swapkeys") == swapKeys && p.isKey("rot180") && p.getBool("rot180") == rotate180 && p.isKey("mount") == mountSet;
   if (ok && mountSet) {
     float m[9];
     ok = p.getBytes("mount", m, sizeof(m)) == sizeof(m) && !memcmp(m, mount, sizeof(m));

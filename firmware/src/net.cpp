@@ -172,6 +172,8 @@ static String settingsForm() {
   h += option(16, "16 × 16", settings.height == 16) + option(32, "16 × 32", settings.height == 32);
   h += String("</select><label><input type=checkbox name=swap value=1") + (settings.swapKeys ? " checked" : "") +
        ">Tasten A und B vertauschen</label>";
+  h += String("<label><input type=checkbox name=rot value=1") + (settings.rotate180 ? " checked" : "") +
+       ">Anzeige um 180° drehen <small>(Prototyp: aus)</small></label>";
   h += F("<label>WLAN-Name <small>(leer = kein WLAN)</small></label><input name=ssid maxlength=32 autocomplete=off value=\"");
   h += esc(settings.ssid) + "\"><label>WLAN-Passwort <small>(" + (settings.pass.length() ? "gesetzt" : "nicht gesetzt");
   h += F("; leer = behalten, bei neuem WLAN-Namen = offenes Netz)</small></label><input name=pass type=password maxlength=63 autocomplete=off>"
@@ -236,6 +238,7 @@ static void saveSettings() {
   settings.brightIdx = argInt("bright", 0, N_BRIGHT - 1, settings.brightIdx);
   settings.durIdx = argInt("dur", 0, N_DUR - 1, settings.durIdx);
   settings.swapKeys = server.arg("swap") == "1";
+  settings.rotate180 = server.arg("rot") == "1";
   settings.height = argInt("height", 16, 32, settings.height) == 16 ? 16 : 32;
   settings.otaMinute = argInt("otamin", 0, OTA_MINUTES - 1, settings.otaMinute);
   rewriteAndRestart();

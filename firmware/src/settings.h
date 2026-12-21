@@ -16,6 +16,7 @@ struct Settings {
   String channel = "stabil";   // Update-Kanal: "stabil" oder "test"
   uint8_t otaMinute = 0;       // zufällige Minute im Nachtfenster, damit nicht alle gleichzeitig laden
   bool swapKeys = false;       // Tasten A und B vertauscht (je nach Einbau der Touch-Flächen)
+  bool rotate180 = true;       // Anzeige um 180° gedreht (so sind die Geräte gebaut; Prototyp: aus)
   uint8_t height = 0;          // Matrixhöhe 16 oder 32; beim ersten Start = MATRIX_H
 
   // Sensor mounting found by the two-pose calibration: rows = matrix x (right), y (down) and

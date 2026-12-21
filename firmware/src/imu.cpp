@@ -154,8 +154,10 @@ void update() {
 }
 
 bool ok() { return chip != NONE; }
-float gx() { return m[0]; }
-float gy() { return m[1]; }
+// Mounting R is stored for the unrotated matrix; a 180° rotated display flips x and y
+// (the normal and the spin direction stay the same)
+float gx() { return settings.rotate180 ? -m[0] : m[0]; }
+float gy() { return settings.rotate180 ? -m[1] : m[1]; }
 float gz() { return m[2]; }
 float spin() { return w; }
 uint32_t lastMotionMs() { return motionMs; }
@@ -204,6 +206,9 @@ const char *calibrateFaceDown() {
   float len = sqrtf(1 - c * c);
   for (int i = 0; i < 3; i++) n[i] = (face[i] - c * y[i]) / len;
   cross(y, n, x);
+  // measured with the arrow on the (possibly rotated) display: store for the unrotated matrix
+  if (settings.rotate180)
+    for (int i = 0; i < 3; i++) { x[i] = -x[i]; y[i] = -y[i]; }
   for (int i = 0; i < 3; i++) {
     settings.mount[i] = x[i];
     settings.mount[3 + i] = y[i];
@@ -228,7 +233,7 @@ bool calibrated() { return settings.mountSet; }
 void debugPrint() {
   if (chip == NONE) return;
   Serial.printf("Sensor X=%+.2f Y=%+.2f Z=%+.2f g  ->  Matrix gx=%+.2f gy=%+.2f  Drehung %+.0f °/s\n", a[0], a[1], a[2],
-                m[0], m[1], w * RAD_TO_DEG);
+                gx(), gy(), w * RAD_TO_DEG);
 }
 
 }  // namespace Imu

@@ -71,9 +71,11 @@ A + B 5 s, mit „Sanduhr-XXXX“ verbinden, unten auf der Seite „Service“, 
 - **Check:** Sensor (Vierteldrehung), Tasten A/B und Matrix (Farben, dann Testbild; das Ergebnis bestätigt man
   selbst). Die Tasten lösen dabei nichts aus, das Ergebnis wird nicht gespeichert.
 - **Einstellungen:** alle dauerhaft gespeicherten Werte, auch „Tasten A und B vertauschen“ (der Check benennt
-  die Tasten dann so, wie sie wirken). Speichern löscht den Einstellungsbereich, schreibt
+  die Tasten dann so, wie sie wirken) und „Anzeige um 180° drehen“ (Standard an, so sind die Geräte gebaut;
+  am Prototyp aus). Die Drehung gilt für alles, was angezeigt wird; der Sensor wird mitgedreht, die
+  Einbaulage bleibt gültig. Speichern löscht den Einstellungsbereich, schreibt
   alle Werte neu, liest sie zur Kontrolle zurück und startet neu.
-- **Werkseinstellungen:** alles auf Standard (16×32, Kanal `stabil`, kein WLAN, Standard-Einbaulage).
+- **Werkseinstellungen:** alles auf Standard (16×32, Kanal `stabil`, kein WLAN, Standard-Einbaulage, Anzeige gedreht).
   Vor dem Verschenken sinnvoll, denn Flashen per USB lässt alte Einstellungen stehen.
 
 Die PIN (4–12 Ziffern) gilt für alle Geräte und steht in `~/.config/xmax_led/service-pin`, nie im Repo.
