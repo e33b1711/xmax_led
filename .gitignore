@@ -10,3 +10,6 @@
 
 # Enclosure: STLs, template PDF and model data come from gehaeuse/tools/export.sh
 /gehaeuse/ausgabe/
+
+# Emulator: esp32sim clone, boot ROM and WebAssembly come from emulator/build.py
+/emulator/.build/

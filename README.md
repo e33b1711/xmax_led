@@ -14,6 +14,7 @@ später per Update übers Internet, nachts automatisch.
 | `tools/` | Release bauen und signieren, für alle freigeben, Notbremse |
 | `ota/` | Update-Manifeste, die die Sanduhren abfragen (`manifest-test.json`, `manifest-stabil.json`) |
 | `simulation/` | Browser-Simulationen: Sanduhr/Uhr/Ball, Wasserglas, Flächenbrand, Claude u. a. |
+| `emulator/` | Flipper-Emulator im Browser: führt die echte Firmware aus, in 3D |
 | `hardware/` | Schaltplan (`schaltplan.html`, im Browser öffnen) |
 | `gehaeuse/` | Druckbares Gehäuse (OpenSCAD, Bohrschablone, 3D-Ansicht), siehe [README](gehaeuse/README.md) |
 | `verpackung/` | Verpackung „Weihnachtsflipper“: 3D-Ansicht und druckbare Faltschachtel, siehe [README](verpackung/README.md) |
@@ -161,6 +162,22 @@ Schaltplan: `hardware/schaltplan.html` (online: https://claude.ai/artifact/3Tvs9
 - **Touch:** Kupferfläche an GPIO4 (A) und GPIO13 (B); frei für mehr: GPIO14, 27 (32/33 ohne Poti).
   Nicht GPIO0 und GPIO12. Funktioniert durch wenige mm Holz/Acryl bei ~2×2 cm Fläche.
 - **ADC** (falls Potis): mit WLAN nur GPIO32–36, 39; Poti an 3,3 V.
+
+## Emulator
+
+`emulator/start.py` öffnet http://127.0.0.1:8790/. Dort läuft die unveränderte `firmware.bin` (lokaler Build oder
+ein Release aus `build/`) auf einem emulierten ESP32, die LEDs leuchten in einem 3D-Modell.
+
+- **Drehen:** Flipper mit der Maus ziehen, daneben ziehen bewegt die Kamera, Umschalt + ziehen rüttelt.
+  Der emulierte BMI160 misst die Lage des Modells.
+- **Tasten:** A/B auf der Rückseite, als Knöpfe oder auf der Tastatur.
+- **Gerät:** Die Auswahl setzt die MAC. Einstellungen bleiben je Gerät im Browser gespeichert.
+- **Konsole:** anklicken und tippen.
+- **Grenzen:** kein WLAN, also keine Updates und keine Einrichtung per Handy. Volles Tempo braucht einen Browser mit
+  Grafikbeschleunigung.
+
+Der erste Start baut den Emulator (`build.py`: [esp32sim](https://github.com/mikroverk/esp32sim), MIT, fester Stand,
+dazu unser Board und schnellere LED-Ausgabe). Er braucht Rust mit `rustup target add wasm32-unknown-unknown`.
 
 ## Simulationen
 
