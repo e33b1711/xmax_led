@@ -66,13 +66,13 @@ Am Prototyp einmal festlegen (in `firmware/src/config.h`):
 
 ### Geräte
 
-| SN | Nickname | Kennung |
-|---|---|---|
-| 1 | prototype | 58BB |
-| 2 | Tine | 8801 |
-| 3 | reine | 7C0C |
-| 4 | Beffi | B8DA |
-| 5 | Sissa | CC09 |
+| SN | Nickname | Kennung | MAC |
+|---|---|---|---|
+| 1 | prototype | 58BB | `20:50:0D:76:BB:58` |
+| 2 | Tine | 8801 | `B0:3F:D3:51:01:88` |
+| 3 | reine | 7C0C | `B0:3F:D3:5C:0C:7C` |
+| 4 | Beffi | B8DA | `24:0A:C4:5F:DA:B8` |
+| 5 | Sissa | CC09 | `B0:3F:D3:48:09:CC` |
 
 Die Kennung steht im WLAN-Namen „Sanduhr-XXXX“: die letzten zwei Bytes der MAC, vertauscht (`58BB` → MAC endet auf `BB:58`).
 
