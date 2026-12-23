@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bordcomputer auf 16×32</title>
+<style>
+:root{color-scheme:dark;--bg:#0f1411;--panel:#18201b;--line:#2b3a31;--ink:#e8f1ea;--muted:#9db0a3;--accent:#6fe08d;--amber:#ffb347}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:1240px;margin:0 auto;padding:22px 16px 30px;display:grid;gap:18px}
+h1{font:600 clamp(26px,4vw,40px)/1.1 ui-monospace,monospace;margin:0}
+header p{margin:10px 0 0;color:var(--muted);max-width:68ch}
+.main{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:22px;align-items:start}
+@media(max-width:860px){.main{grid-template-columns:minmax(0,1fr)}}
+#stage{position:relative;width:100%;height:min(78vh,760px);min-height:420px;touch-action:none;cursor:grab;border-radius:10px;background:#070a08;overflow:hidden;border:1px solid var(--line)}
+#stage.drag{cursor:grabbing}
+#board{position:absolute;left:50%;top:50%;transform-origin:50% 50%}
+.state{position:absolute;left:14px;top:12px;font:600 15px ui-monospace,monospace;color:var(--accent);pointer-events:none}
+.hint{color:var(--muted);font-size:14px;margin-top:8px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px;display:grid;gap:18px}
+.group{display:grid;gap:8px}
+label{font-size:14px;color:var(--muted);display:flex;justify-content:space-between;align-items:center;gap:8px}
+output{color:var(--ink);font-variant-numeric:tabular-nums}
+input[type=range]{width:100%;accent-color:var(--accent);height:28px}
+select{background:#223028;color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:6px 8px;font:inherit}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+button{flex:1 1 auto;min-height:44px;border:1px solid var(--line);background:#223028;color:var(--ink);font:500 15px system-ui,sans-serif;padding:8px 12px;border-radius:8px;cursor:pointer}
+button[aria-pressed=true]{border-color:var(--accent);background:#234a30}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--amber);outline-offset:2px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Bordcomputer</h1>
+    <p>Ladebildschirm nach dem Einschalten, wie ein Raumschiff-Computer aus den späten Siebzigern: Die Röhre geht an, Speichertest, dann tippt eine grüne Konsole MAC und Firmware-Version. Dauert 10 Sekunden.</p>
+  </header>
+  <div class="main">
+    <div>
+      <div id="stage" aria-label="LED-Matrix, zum Drehen ziehen">
+        <canvas id="board"></canvas>
+        <div class="state" id="state"></div>
+      </div>
+      <div class="hint">Am Bild ziehen dreht die Matrix. Die Anzeige bleibt immer aufrecht.</div>
+    </div>
+    <div class="panel">
+      <div class="group">
+        <label for="pos">Ablauf <output id="pos-out"></output></label>
+        <input id="pos" type="range" min="0" max="1000" value="0">
+        <div class="row"><button id="restart">Neu starten</button><button id="pause" aria-pressed="false">Pause</button><button id="loop" aria-pressed="true">Schleife</button></div>
+      </div>
+      <div class="group">
+        <label for="dev">Gerät <select id="dev"></select></label>
+      </div>
+      <div class="group">
+        <label for="tilt">Drehung <output id="tilt-out"></output></label>
+        <input id="tilt" type="range" min="-180" max="180" value="0">
+        <div class="row"><button data-t="0">Hochkant</button><button data-t="90">Quer</button><button data-t="180">Kopfüber</button></div>
+        <label for="room">Raumlicht <output id="room-out"></output></label>
+        <input id="room" type="range" min="0" max="100" value="15">
+      </div>
+    </div>
+  </div>
+</div>
+<script>
+"use strict";
+const MW = 16, MH = 32, $ = (id) => document.getElementById(id);
+const led = new Float32Array(MW * MH * 3);      // with afterglow, like phosphor
+
+// ---------- What is shown ----------
+const VERSION = "0.1.30";
+const DEVICES = [["Tine", "B03FD3510188"], ["Dagi", "B03FD35C0C7C"], ["Beffi", "240AC45FDAB8"], ["Sissa", "B03FD34809CC"], ["prototype", "20500D76BB58"]];
+let dev = 0;
+// ---------- 3x5 font, one digit per row (bits 4 2 1) ----------
+const F = {
+  0: "75557", 1: "26227", 2: "71747", 3: "71717", 4: "55711", 5: "74717", 6: "74757", 7: "71222", 8: "75757", 9: "75717",
+  A: "25755", B: "65656", C: "34443", D: "65556", E: "74647", F: "74644", G: "34553", H: "55755", I: "72227", J: "11152",
+  K: "55655", L: "44447", M: "57755", N: "65555", O: "25552", P: "65644", Q: "25573", R: "65655", S: "34216", T: "72222",
+  U: "55557", V: "55552", W: "55775", X: "55255", Y: "55222", Z: "71247", "-": "00700", "/": "11244",
+};
+const NARROW = { ".": "00001", ":": "01010" };
+const charW = (c) => (c in NARROW ? 1 : c === " " ? 2 : 3);
+const textW = (s) => [...s].reduce((n, c) => n + charW(c) + 1, -1);
+
+// ---------- Drawing, upright to gravity (as in greeting.cpp) ----------
+let tilt = 0, pose = "UP", W = MW, H = MH, now = new Float32Array(MW * MH * 3);
+function updatePose() {
+  const gx = Math.sin(tilt * Math.PI / 180), gy = Math.cos(tilt * Math.PI / 180);
+  if (Math.abs(gy) > 0.75) pose = gy > 0 ? "UP" : "DOWN";
+  else if (Math.abs(gx) > 0.75) pose = gx > 0 ? "RIGHT" : "LEFT";
+  const tall = pose === "UP" || pose === "DOWN";
+  W = tall ? MW : MH; H = tall ? MH : MW;
+}
+function put(u, v, c, k = 1) {
+  u = Math.round(u); v = Math.round(v);
+  if (u < 0 || v < 0 || u >= W || v >= H) return;
+  const [x, y] = pose === "UP" ? [u, v] : pose === "DOWN" ? [MW - 1 - u, MH - 1 - v] : pose === "RIGHT" ? [v, MH - 1 - u] : [MW - 1 - v, u];
+  const i = (y * MW + x) * 3;
+  for (let n = 0; n < 3; n++) now[i + n] = c[n] * k;
+}
+function rect(u, v, w, h, c, k) { for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) put(u + x, v + y, c, k); }
+function line(u0, v0, u1, v1, c, k) {
+  const n = Math.max(1, Math.ceil(Math.max(Math.abs(u1 - u0), Math.abs(v1 - v0))));
+  for (let i = 0; i <= n; i++) put(u0 + (u1 - u0) * i / n, v0 + (v1 - v0) * i / n, c, k);
+}
+function text(s, u, v, c, k = 1, size = 1) {
+  for (const ch of s) {
+    const w = charW(ch), rows = NARROW[ch] || F[ch];
+    if (rows) for (let r = 0; r < 5; r++) for (let b = 0; b < w; b++)
+      if (rows[r] >> (w - 1 - b) & 1) rect(u + b * size, v + r * size, size, size, c, k);
+    u += (w + 1) * size;
+  }
+  return u;
+}
+// Typed character by character, with a block cursor while typing
+function typed(s, u, v, c, t, cps = 14) {
+  const n = Math.floor(t * cps);
+  if (n < 0) return;
+  const end = text(s.slice(0, n), u, v, c);
+  if (n < s.length) rect(end, v, 3, 5, c, 0.7);
+}
+const hash = (n) => { let x = Math.imul(n ^ (n >>> 15), 0x2c1b3c6d); x = Math.imul(x ^ (x >>> 12), 0x297a2d39); return ((x ^ (x >>> 15)) >>> 0) / 4294967296; };
+
+const GREEN = [40, 255, 90], WHITE = [190, 255, 205];
+
+// ---------- Scenes: each gets its own time t in s and its length ----------
+function crtOn(t, d) {
+  const p = t / d, cu = (W - 1) / 2, cv = (H - 1) / 2;
+  if (p < 0.25) { if (p > 0.08) rect(Math.floor(cu), Math.floor(cv), 2, 2, WHITE, p * 3); return; }
+  if (p < 0.5) { const w = (p - 0.25) / 0.25 * cu; line(cu - w, cv, cu + w, cv, WHITE); return; }
+  const h = ((p - 0.5) / 0.5) ** 2 * (cv + 1), k = 0.75 * (1 - (p - 0.5) * 1.5);
+  for (let v = Math.ceil(cv - h); v <= cv + h; v++) line(0, v, W - 1, v, GREEN, k * (v % 2 ? 1 : 0.55));
+}
+function memTest(t, d) {
+  // hex digits flicker, a scan line turns them into a steady pattern of checked cells
+  const cols = Math.floor(W / 4), rows = Math.floor(H / 6), scan = (t / d) * 1.15 * rows * cols;
+  for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
+    const i = r * cols + c, u = c * 4, v = r * 6 + (H - rows * 6 >> 1);
+    if (i < scan - 1) rect(u, v + 1, 3, 3, GREEN, hash(i + 7) < 0.12 ? 0.75 : 0.22);
+    else if (i < scan) rect(u, v, 3, 5, WHITE);
+    else text("0123456789ABCDEF"[Math.floor(hash(i * 131 + Math.floor(t * 14)) * 16)], u, v, GREEN, 0.6);
+  }
+}
+// Lines appear one after the other, older ones scroll out at the top: [start in s, text]
+function script() {
+  const m = DEVICES[dev][1], [a, b, c] = VERSION.split(".");
+  return W < 24
+    ? [[0, "BOOT"], [0.6, "MAC"], [0.9, m.slice(0, 4)], [1.3, m.slice(4, 8)], [1.7, m.slice(8)], [3.6, "FW"], [3.9, `${a}.${b}.`], [4.3, c]]
+    : [[0, "BOOT"], [0.6, "MAC"], [0.9, m.slice(0, 6)], [1.5, m.slice(6)], [3.6, "FW " + VERSION]];
+}
+function consoleLog(t) {
+  const lines = script().filter(([t0]) => t >= t0), rows = Math.floor((H + 1) / 6);
+  const shown = lines.slice(-rows);
+  shown.forEach(([t0, s], i) => {
+    const n = Math.floor((t - t0) * 14) + 1, last = i === shown.length - 1, v = 1 + i * 6;
+    const u = text(s.slice(0, n), 0, v, GREEN);
+    // block cursor: solid while typing, blinking while waiting
+    if (last && (n < s.length || Math.floor(t * 4) % 2 === 0)) rect(u, v, 3, 5, GREEN, 0.7);
+  });
+}
+function ready(t, d) {
+  const inv = t < 0.9 && Math.floor(t * 6) % 2 === 0;
+  if (inv) rect(0, 0, W, H, GREEN, 0.6);
+  const c = inv ? [0, 0, 0] : GREEN, u = (W - 14) >> 1, v = (H - 10) >> 1;
+  text("OK", u, v, c, 1, 2);
+  if (!inv) { line(0, v - 4, W - 1, v - 4, GREEN, 0.6); line(0, v + 13, W - 1, v + 13, GREEN, 0.6); }
+}
+function crtOff(t, d) {
+  const p = t / d, cu = (W - 1) / 2, cv = (H - 1) / 2;
+  if (p < 0.35) { const h = (1 - p / 0.35) * cv; for (let v = Math.ceil(cv - h); v <= cv + h; v++) line(0, v, W - 1, v, WHITE, 0.5); }
+  else if (p < 0.65) { const w = (1 - (p - 0.35) / 0.3) * cu; line(cu - w, cv, cu + w, cv, WHITE); }
+}
+const SCENES = [
+  ["Röhre an", 0.7, crtOn], ["Speichertest", 1.4, memTest], ["Konsole", 6.2, consoleLog], ["Bereit", 1.1, ready], ["Röhre aus", 0.6, crtOff],
+];
+const TOTAL = SCENES.reduce((n, s) => n + s[1], 0);
+function sceneAt(t) { for (const s of SCENES) { if (t < s[1]) return [s, t]; t -= s[1]; } return [null, 0]; }
+
+function render(t, dt) {
+  updatePose();
+  now.fill(0);
+  const [s, ts] = sceneAt(t);
+  if (s) s[2](ts, s[1]);
+  // slow bright band of the picture tube, slight flicker, afterglow
+  const band = (t * 14) % (H + 12) - 6, fl = 0.94 + 0.06 * hash(Math.floor(t * 30)), decay = Math.exp(-dt / 0.07);
+  for (let y = 0; y < MH; y++) for (let x = 0; x < MW; x++) {
+    const v = pose === "UP" ? y : pose === "DOWN" ? MH - 1 - y : pose === "RIGHT" ? x : MW - 1 - x;
+    const k = fl * (0.82 + 0.18 * Math.exp(-(((v - band) / 2.5) ** 2)));
+    const i = (y * MW + x) * 3;
+    for (let n = 0; n < 3; n++) led[i + n] = Math.max(now[i + n] * k, led[i + n] * decay);
+  }
+  $("state").textContent = s ? s[0] : "danach: Begrüßung";
+}
+
+// ---------- LED board with the white screen, as in claude.html ----------
+const stage = $("stage"), cv = $("board"), ctx = cv.getContext("2d");
+let pitch = 16, pad = 10, dpr = 1, room = 0.15;
+function layout() {
+  pitch = Math.max(6, Math.floor(Math.min(stage.clientWidth, stage.clientHeight) / Math.hypot(MW + 1.5, MH + 1.5)));
+  pad = Math.round(pitch * 0.6);
+  const bw = MW * pitch + 2 * pad, bh = MH * pitch + 2 * pad;
+  dpr = Math.min(2, window.devicePixelRatio || 1);
+  cv.width = bw * dpr; cv.height = bh * dpr; cv.style.width = bw + "px"; cv.style.height = bh + "px";
+  cv.style.marginLeft = -bw / 2 + "px"; cv.style.marginTop = -bh / 2 + "px";
+}
+const lum = (v) => 255 * Math.pow(Math.min(1, v / 255), 1 / 1.8);
+function draw() {
+  const bw = MW * pitch + 2 * pad, bh = MH * pitch + 2 * pad, amb = 16 + 214 * room, wall = amb * 0.72;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.fillStyle = "#1a1a1a"; ctx.fillRect(0, 0, bw, bh);
+  ctx.fillStyle = `rgb(${wall},${wall},${wall})`; ctx.fillRect(pad * 0.6, pad * 0.6, bw - pad * 1.2, bh - pad * 1.2);
+  const gap = Math.max(1, pitch * 0.08), cell = pitch - gap;
+  for (let y = 0; y < MH; y++) for (let x = 0; x < MW; x++) {
+    const i = (y * MW + x) * 3, c = [0, 1, 2].map((n) => Math.min(255, Math.round(amb + lum(led[i + n]))));
+    ctx.fillStyle = `rgb(${c})`; ctx.fillRect(pad + x * pitch + gap / 2, pad + y * pitch + gap / 2, cell, cell);
+  }
+}
+
+// ---------- Controls ----------
+let time = 0, paused = false, loop = true;
+$("dev").innerHTML = DEVICES.map(([n], i) => `<option value="${i}">${n}</option>`).join("");
+$("dev").onchange = (e) => { dev = +e.target.value; };
+const press = (id, on) => $(id).setAttribute("aria-pressed", on);
+$("restart").onclick = () => { time = 0; paused = false; press("pause", false); };
+$("pause").onclick = () => { paused = !paused; press("pause", paused); };
+$("loop").onclick = () => { loop = !loop; press("loop", loop); };
+$("pos").oninput = (e) => { time = e.target.value / 1000 * TOTAL; paused = true; press("pause", true); };
+$("room").oninput = (e) => { room = e.target.value / 100; $("room-out").textContent = e.target.value + " %"; };
+function setTilt(v) {
+  tilt = ((v + 180) % 360 + 360) % 360 - 180;
+  cv.style.transform = `rotate(${tilt}deg)`;
+  $("tilt").value = Math.round(tilt); $("tilt-out").textContent = Math.round(tilt) + "°";
+}
+$("tilt").oninput = (e) => setTilt(+e.target.value);
+document.querySelectorAll("[data-t]").forEach((b) => b.onclick = () => setTilt(+b.dataset.t));
+let drag = null;
+const angle = (e) => { const r = stage.getBoundingClientRect(); return Math.atan2(e.clientY - r.top - r.height / 2, e.clientX - r.left - r.width / 2) * 180 / Math.PI; };
+stage.addEventListener("pointerdown", (e) => { drag = tilt - angle(e); stage.setPointerCapture(e.pointerId); stage.classList.add("drag"); });
+stage.addEventListener("pointermove", (e) => { if (drag !== null) setTilt(drag + angle(e)); });
+for (const n of ["pointerup", "pointercancel"]) stage.addEventListener(n, () => { drag = null; stage.classList.remove("drag"); });
+new ResizeObserver(() => { layout(); draw(); }).observe(stage);
+
+setTilt(0); layout();
+$("room-out").textContent = "15 %";
+let last = performance.now();
+function tick(ts) {
+  const dt = Math.min(0.05, Math.max(0, (ts - last) / 1000)); last = ts;
+  if (!paused) time += dt;
+  if (time > TOTAL + 1.2) time = loop ? 0 : TOTAL + 1.2;
+  if (!paused) $("pos").value = Math.min(1, time / TOTAL) * 1000;
+  $("pos-out").textContent = Math.min(time, TOTAL).toFixed(1) + " s";
+  render(time, dt); draw();
+  requestAnimationFrame(tick);
+}
+requestAnimationFrame(tick);
+</script>
+</body>
+</html>

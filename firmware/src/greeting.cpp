@@ -1,5 +1,5 @@
 #include "greeting.h"
-#include "leds.h"
+#include "upright.h"
 
 namespace Greeting {
 
@@ -38,10 +38,6 @@ static const uint8_t FONT[95][5] = {
 static char text[40] = "";
 static bool on = false;
 static uint32_t startMs = 0;
-// How the device stands: upright, upside down, or on a long side with gravity to matrix -x / +x
-enum Pose : uint8_t { UP, DOWN, LEFT, RIGHT };
-static Pose pose = UP;
-
 void begin(const char *nickname) {
   if (nickname) snprintf(text, sizeof(text), "Hallo, %s.", nickname);
   else strlcpy(text, "Hallo.", sizeof(text));
@@ -52,21 +48,6 @@ void begin(const char *nickname) {
 
 void stop() { on = false; }
 bool active() { return on; }
-
-// Size of the picture as seen by the reader
-static int viewW() { return pose == UP || pose == DOWN ? MATRIX_W : Leds::height(); }
-static int viewH() { return pose == UP || pose == DOWN ? Leds::height() : MATRIX_W; }
-
-static void put(int u, int v, const CRGB &c) {
-  if (u < 0 || v < 0 || u >= viewW() || v >= viewH()) return;
-  int w = MATRIX_W - 1, h = Leds::height() - 1;
-  switch (pose) {
-    case UP: Leds::set(u, v, c); break;
-    case DOWN: Leds::set(w - u, h - v, c); break;
-    case RIGHT: Leds::set(v, h - u, c); break;
-    case LEFT: Leds::set(w - v, u, c); break;
-  }
-}
 
 static const uint8_t *glyph(char ch) { return FONT[(ch >= 32 && ch <= 126 ? ch : '?') - 32]; }
 
@@ -86,14 +67,14 @@ static int textWidth() {
 static CRGB dim(CRGB c, float f) { return c.nscale8((uint8_t)(constrain(f, 0.0f, 1.0f) * 255)); }
 
 static void drawSnow(float t, float fade) {
-  int w = viewW(), h = viewH(), n = w * h / 24;
+  int w = Upright::width(), h = Upright::height(), n = w * h / 24;
   for (int i = 0; i < n; i++) {
     float speed = 2.5f + (i * 37 % 11) * 0.35f;
     float fall = t * speed + (i * 53 % 97);
     int round = (int)(fall / h);
     int v = (int)fall % h;
     int u = (i * 29 + round * 7) % w + (int)roundf(sinf(t * 0.9f + i));
-    put(u, v, dim(CRGB(60, 85, 130), fade * (0.45f + 0.35f * sinf(t * 2 + i * 1.7f))));
+    Upright::set(u, v, dim(CRGB(60, 85, 130), fade * (0.45f + 0.35f * sinf(t * 2 + i * 1.7f))));
   }
 }
 
@@ -102,22 +83,22 @@ static void drawHeart(float t, float fade) {
   // two quick beats, then a pause
   float p = fmodf(t, 1.2f);
   float beat = expf(-powf((p - 0.15f) / 0.09f, 2)) + 0.7f * expf(-powf((p - 0.42f) / 0.09f, 2));
-  int u0 = viewW() / 2 - 4, v0 = 3;
+  int u0 = Upright::width() / 2 - 4, v0 = 3;
   for (int r = 0; r < 6; r++)
     for (int b = 0; b < 7; b++)
-      if (ROWS[r] & (0x40 >> b)) put(u0 + b, v0 + r, dim(CRGB(255, 20, 45), fade * (0.35f + 0.65f * beat)));
+      if (ROWS[r] & (0x40 >> b)) Upright::set(u0 + b, v0 + r, dim(CRGB(255, 20, 45), fade * (0.35f + 0.65f * beat)));
 }
 
 static void drawText(float t, float fade) {
-  int len = textWidth(), run = len + viewW();
+  int len = textWidth(), run = len + Upright::width();
   float pass = SHOW_MS / 1000.0f / PASSES;
-  int u = viewW() - (int)(fmodf(t, pass) / pass * run);
-  int v0 = (viewH() - GLYPH_H) / 2;
+  int u = Upright::width() - (int)(fmodf(t, pass) / pass * run);
+  int v0 = (Upright::height() - GLYPH_H) / 2;
   for (int i = 0; text[i]; i++) {
     int v = v0 + (int)roundf(1.6f * sinf(t * 5 - i * 0.8f));   // a wave runs through the letters
     int gw = glyphWidth(text[i]);
     for (int x = -1; x <= gw; x++)                             // dark behind the letter: readable in the snow
-      for (int y = -1; y <= GLYPH_H; y++) put(u + x, v + y, CRGB::Black);
+      for (int y = -1; y <= GLYPH_H; y++) Upright::set(u + x, v + y, CRGB::Black);
     u += gw + 1;
   }
   u -= len + 1;
@@ -131,7 +112,7 @@ static void drawText(float t, float fade) {
       uint8_t mix = (uint8_t)(127.5f + 127.5f * sinf(u * 0.22f + t * 2.5f));
       CRGB c = dim(blend(CRGB(255, 165, 35), CRGB(255, 45, 85), mix), fade);
       for (int r = 0; r < GLYPH_H; r++)
-        if (g[k] & (1 << r)) put(u, v + r, c);
+        if (g[k] & (1 << r)) Upright::set(u, v + r, c);
       u++;
     }
     u++;
@@ -144,17 +125,12 @@ void render(float gx, float gy) {
   uint32_t ms = now - startMs;
   if ((int32_t)ms < 0) ms = 0;
   if (ms >= SHOW_MS) { on = false; ms = SHOW_MS - 1; }
-  // turn with the device, but not while it lies flat or is tilted halfway
-  float m = hypotf(gx, gy);
-  if (m >= 0.45f) {
-    if (fabsf(gy) > 0.75f * m) pose = gy > 0 ? UP : DOWN;
-    else if (fabsf(gx) > 0.75f * m) pose = gx > 0 ? RIGHT : LEFT;
-  }
+  Upright::update(gx, gy);
   float t = ms / 1000.0f;
   float fade = min(1.0f, min(ms, SHOW_MS - ms) / 600.0f);
   Leds::clear();
   drawSnow(t, fade);
-  if (viewH() >= 32) drawHeart(t, fade);
+  if (Upright::height() >= 32) drawHeart(t, fade);
   drawText(t, fade);
 }
 

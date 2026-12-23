@@ -11,7 +11,7 @@
 //                       ist der Sand durch und bleibt er 1 min so stehen, kommt der Engel
 //   lange Seite         Claude
 //   flach liegend       das aktuelle Bild bleibt; ohne Sensor immer Claude
-// Nach dem Einschalten 10 s "Hallo, <Nickname>.", jede Taste bricht ab.
+// Nach dem Einschalten 10 s Bootkonsole (MAC, Version), dann 10 s "Hallo, <Nickname>."; jede Taste überspringt beides.
 //
 // Serielle Konsole (115200 Baud), ersetzt auch die Tasten (Prototyp ohne Touch):
 //   a = wie Taste A, b = wie Taste B, u = Update suchen (wie B 5 s), w = WLAN einrichten (wie A+B 5 s)
@@ -27,6 +27,7 @@
 #include "claude.h"
 #include "devices.h"
 #include "greeting.h"
+#include "bootscreen.h"
 #include "imu.h"
 #include "touch.h"
 #include "net.h"
@@ -307,6 +308,7 @@ void setup() {
   Claude::begin(h);
   Net::begin();
   Updater::begin();
+  BootScreen::begin();
   Greeting::begin(Devices::nickname());
   printHelp();
   enableLoopWDT();   // hängt die Hauptschleife > 5 s, startet der ESP neu (und fällt ggf. zurück)
@@ -342,7 +344,7 @@ void loop() {
     else if (ev == Touch::B_LONG) ev = Touch::A_LONG;
   }
   if (cmd != Touch::NONE) ev = cmd;
-  if (ev != Touch::NONE) Greeting::stop();
+  if (ev != Touch::NONE) { BootScreen::stop(); Greeting::stop(); }
   switch (ev) {
     case Touch::A_SHORT:
       settings.brightIdx = (settings.brightIdx + 1) % N_BRIGHT;
@@ -401,16 +403,11 @@ void loop() {
       gy = Imu::gy();
     }
     lastGy = gy;
-    static bool greeted = false;
-    if (Greeting::active()) {
-      Greeting::render(gx, gy);
+    if (BootScreen::active() || Greeting::active()) {
+      if (BootScreen::active()) BootScreen::render(gx, gy, dt);
+      else Greeting::render(gx, gy);
       Leds::show(settings.brightness());
       return;
-    }
-    if (!greeted) {
-      greeted = true;
-      // gerade aktualisiert: nach der Begrüßung die neue Version zeigen
-      if (Health::pending() && overlay == OV_NONE) showVersion(FW_VERSION, CRGB(120, 220, 140));
     }
     updateScene(gx, gy, manualPose || Imu::ok(), now);
     if (scene == SC_CLAUDE) {

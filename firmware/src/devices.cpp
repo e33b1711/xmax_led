@@ -18,6 +18,12 @@ static const Device DEVICES[] = {
     {{0xB0, 0x3F, 0xD3, 0x48, 0x09, 0xCC}, "Sissa"},
 };
 
+void macHex(char out[13]) {
+  uint8_t m[6] = {0};
+  esp_efuse_mac_get_default(m);
+  snprintf(out, 13, "%02X%02X%02X%02X%02X%02X", m[0], m[1], m[2], m[3], m[4], m[5]);
+}
+
 const char *nickname() {
   uint8_t mac[6];
   if (esp_efuse_mac_get_default(mac) != ESP_OK) return nullptr;

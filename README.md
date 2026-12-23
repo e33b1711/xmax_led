@@ -22,13 +22,13 @@ später per Update übers Internet, nachts automatisch.
 
 | | |
 |---|---|
-| Einschalten | 10 s Begrüßung „Hallo, \<Nickname\>.“ als Laufschrift mit Schnee (hochkant auch mit Herz), immer aufrecht; jede Taste bricht ab |
+| Einschalten | 10 s grüne Bootkonsole mit MAC und Firmware-Version, dann 10 s Begrüßung „Hallo, \<Nickname\>.“ als Laufschrift mit Schnee (hochkant auch mit Herz), beides immer aufrecht; jede Taste überspringt beides |
 | Schmale Seite | Sanduhr; Umdrehen lässt den Sand in die andere Hälfte laufen. Ist der Sand durch und bleibt die Sanduhr 1 min so stehen, kommt der Engel; Umdrehen bringt wieder die Sanduhr |
 | Lange Seite | Claude, der Krebs aus dem Terminal, immer mit Weihnachtsmütze: schaut, winkt, hüpft, denkt nach (Stern), purzelt beim Drehen auf die neue Unterseite, schläft flach gelegt, Schütteln macht ihn schwindlig. Quer (nur 16×32) spielt er: Geschenk, Weihnachtsbaum, Laptop, Schneemann, Ball |
 | Flach liegend | das aktuelle Bild bleibt |
 | Taste A kurz | Helligkeit (5 Stufen) |
 | Taste B kurz | Sanduhr-Laufzeit 1 (Standard) / 3 / 5 / 10 / 15 / 30 min, wird kurz als Zahl gezeigt |
-| Taste B 5 s | jetzt nach Updates suchen; ist alles aktuell, läuft die eigene Versionsnummer grün durch (rot: Suche fehlgeschlagen). Beim Laden läuft die neue Versionsnummer über dem Fortschritt, nach dem Neustart und der Begrüßung noch einmal |
+| Taste B 5 s | jetzt nach Updates suchen; ist alles aktuell, läuft die eigene Versionsnummer grün durch (rot: Suche fehlgeschlagen). Beim Laden läuft die neue Versionsnummer über dem Fortschritt, nach dem Neustart steht sie in der Bootkonsole |
 | A + B 5 s | WLAN einrichten: WLAN-Symbol blinkt, Handy mit „Sanduhr-XXXX“ verbinden, Netz wählen |
 
 Zwischen Sanduhr und Claude wird erst gewechselt, wenn die neue Lage 3 s stabil ist. Ohne Lagesensor zeigt er immer Claude.
@@ -169,6 +169,7 @@ Schaltplan: `hardware/schaltplan.html` (online: https://claude.ai/artifact/3Tvs9
 | `simulation/sanduhr.html` | 16×32: Sanduhr mit Laufzeit, Zeigeruhr (12 bleibt oben), springender Ball | https://claude.ai/artifact/NCaJZoKSqQvejgco5VA5sw |
 | `simulation/pixel.html` | 16×32: Die Wanderin (9×15, schlank, langes Haar, weinroter Mantel, Laterne mit Licht; Haar/Schal/Laterne als Physik), folgt nur der Schwerkraft; mit Bildersatz | https://claude.ai/artifact/7kgqAt44FkA2DufTcBTCm1 |
 | `simulation/engel.html` | 16×32: Pixel-Engel (13×15, eigener Entwurf), fliegt frei und folgt der Schwerkraft, fängt sich nach dem Umdrehen | https://claude.ai/artifact/7jYZr5uYaBg5HvRB1Ty3zB |
+| `simulation/bootscreen.html` | 16×32: Bootkonsole nach dem Einschalten, 10 s (Bildröhre, Speichertest, MAC, Firmware-Version) | – |
 | `simulation/schwarm.html` | 16×32: Glühwürmchen-Schwarm (Boids), blinken weich, Leuchtschweife, folgen sanft der Schwerkraft, Schütteln zerstreut | https://claude.ai/artifact/9LxbqPVBGW99exhRr1UJWM |
 | `simulation/nebelkammer.html` | 16×32: Nebelkammer, nachleuchtende Teilchenspuren im Magnetfeld (Myonen von oben gegen die Schwerkraft, Elektronenspiralen, Paarbildung, V-Zerfall), Schütteln löst Schauer aus | https://claude.ai/artifact/WNPfYWg4Nmrt6BPqeWSfEX |
 | `simulation/flaechenbrand.html` | 16×32: Flächenbrand (Zellautomat), Gras/Busch/Wald mit eigenen Brandeigenschaften, Felsen, Wind und Auftrieb, Aufheizen, Glut, Nachwachsen | – |
