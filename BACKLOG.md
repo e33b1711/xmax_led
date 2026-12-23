@@ -8,6 +8,11 @@
   Drehen ihn nicht schwindlig macht. Schwelle am Gerät prüfen.
 - Matrix per Timer abschalten (z. B. nachts) über das MOSFET-Modul an GPIO25. Im Aus-Zustand die
   Datenleitung auf HIGH legen, sonst fließt über DIN etwas Strom in die Matrix.
+- Rückmeldung per Google-Formular (Antworten landen in einer Tabelle, kein eigener Server): Update bestätigt,
+  Update fehlgeschlagen (mit Grund), Rückfall auf die alte Version, Neustart mit Ursache, einmal pro Woche ein
+  Lebenszeichen. Felder `Kennung`, `Version`, `Ereignis`, `Details` (WLAN-Pegel), keine WLAN-Namen oder Nicknames.
+  Scheitert das Senden, läuft das Gerät normal weiter. Vorher: Formular anlegen (ohne Anmeldung ausfüllbar) und
+  das Absenden vom PC testen, das ist keine offizielle Schnittstelle. Erst Kanal `test`, dann `stabil`.
 
 ## Gehäuse
 
