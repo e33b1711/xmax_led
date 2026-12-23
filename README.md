@@ -22,12 +22,13 @@ später per Update übers Internet, nachts automatisch.
 
 | | |
 |---|---|
+| Einschalten | 10 s Begrüßung „Hallo, \<Nickname\>.“ als Laufschrift mit Schnee (hochkant auch mit Herz), immer aufrecht; jede Taste bricht ab |
 | Schmale Seite | Sanduhr; Umdrehen lässt den Sand in die andere Hälfte laufen. Ist der Sand durch und bleibt die Sanduhr 1 min so stehen, kommt der Engel; Umdrehen bringt wieder die Sanduhr |
 | Lange Seite | Claude, der Krebs aus dem Terminal, immer mit Weihnachtsmütze: schaut, winkt, hüpft, denkt nach (Stern), purzelt beim Drehen auf die neue Unterseite, schläft flach gelegt, Schütteln macht ihn schwindlig. Quer (nur 16×32) spielt er: Geschenk, Weihnachtsbaum, Laptop, Schneemann, Ball |
 | Flach liegend | das aktuelle Bild bleibt |
 | Taste A kurz | Helligkeit (5 Stufen) |
 | Taste B kurz | Sanduhr-Laufzeit 1 (Standard) / 3 / 5 / 10 / 15 / 30 min, wird kurz als Zahl gezeigt |
-| Taste B 5 s | jetzt nach Updates suchen; ist alles aktuell, läuft die eigene Versionsnummer grün durch (rot: Suche fehlgeschlagen). Beim Laden läuft die neue Versionsnummer über dem Fortschritt, nach dem Neustart noch einmal |
+| Taste B 5 s | jetzt nach Updates suchen; ist alles aktuell, läuft die eigene Versionsnummer grün durch (rot: Suche fehlgeschlagen). Beim Laden läuft die neue Versionsnummer über dem Fortschritt, nach dem Neustart und der Begrüßung noch einmal |
 | A + B 5 s | WLAN einrichten: WLAN-Symbol blinkt, Handy mit „Sanduhr-XXXX“ verbinden, Netz wählen |
 
 Zwischen Sanduhr und Claude wird erst gewechselt, wenn die neue Lage 3 s stabil ist. Ohne Lagesensor zeigt er immer Claude.
@@ -70,11 +71,13 @@ Am Prototyp einmal festlegen (in `firmware/src/config.h`):
 |---|---|---|---|
 | 1 | prototype | 58BB | `20:50:0D:76:BB:58` |
 | 2 | Tine | 8801 | `B0:3F:D3:51:01:88` |
-| 3 | reine | 7C0C | `B0:3F:D3:5C:0C:7C` |
+| 3 | Dagi | 7C0C | `B0:3F:D3:5C:0C:7C` |
 | 4 | Beffi | B8DA | `24:0A:C4:5F:DA:B8` |
 | 5 | Sissa | CC09 | `B0:3F:D3:48:09:CC` |
 
 Die Kennung steht im WLAN-Namen „Sanduhr-XXXX“: die letzten zwei Bytes der MAC, vertauscht (`58BB` → MAC endet auf `BB:58`).
+Die Firmware erkennt das Gerät an der ganzen MAC (`firmware/src/devices.cpp`, bei Änderungen mitpflegen); unbekannte Geräte
+begrüßen nur mit „Hallo.“
 
 ### Service-Menü
 
