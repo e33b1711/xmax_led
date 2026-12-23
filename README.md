@@ -64,6 +64,18 @@ Am Prototyp einmal festlegen (in `firmware/src/config.h`):
   kippen: gx ~ +1. Sonst die Einbaulage einmessen (siehe unten).
 - **Touch:** `k` zeigt Messwert/Grundwert; beim Berühren muss der Wert deutlich (> 30 %) fallen.
 
+### Geräte
+
+| SN | Nickname | Kennung |
+|---|---|---|
+| 1 | prototype | 58BB |
+| 2 | Tine | 8801 |
+| 3 | reine | 7C0C |
+| 4 | Beffi | B8DA |
+| 5 | Sissa | CC09 |
+
+Die Kennung steht im WLAN-Namen „Sanduhr-XXXX“: die letzten zwei Bytes der MAC, vertauscht (`58BB` → MAC endet auf `BB:58`).
+
 ### Service-Menü
 
 A + B 5 s, mit „Sanduhr-XXXX“ verbinden, unten auf der Seite „Service“, PIN eingeben.
